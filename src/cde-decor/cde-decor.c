@@ -1,10 +1,11 @@
 /* cde-decor: GTK 3 module for the CDE theme.
- * Adds the style class "cde-decorated" to every toplevel window while it has
- * window-manager borders, so the theme can draw its frame only then
- * (e.g. xfce4-terminal's View > Window Borders). Nothing else.
+ * In xfce4-terminal only: adds the style class "cde-decorated" to its windows
+ * while they have window-manager borders, so the theme draws the terminal's
+ * frame only then (View > Window Borders). GTK modules are listed for all GTK 3
+ * programs; in every other program this module returns at once and does nothing.
  * Built without GTK headers on purpose (prototypes below are the stable GTK 3 ABI):
  *   cc -O2 -shared -fPIC -Wl,--no-as-needed -Wl,-z,defs -o libcde-decor.so cde-decor.c \
- *      -l:libgtk-3.so.0 -l:libgobject-2.0.so.0
+ *      -l:libgtk-3.so.0 -l:libgobject-2.0.so.0 -l:libglib-2.0.so.0
  * Linking GTK explicitly matters: apps that load GTK privately (python gi, plugin
  * hosts) would otherwise crash with "undefined symbol" when the module calls GTK.
  * SPDX-License-Identifier: MIT */
@@ -24,6 +25,8 @@ extern gboolean gtk_window_get_decorated(gpointer w);
 extern gpointer gtk_widget_get_style_context(gpointer w);
 extern void gtk_style_context_add_class(gpointer c, const char *n);
 extern void gtk_style_context_remove_class(gpointer c, const char *n);
+extern const char *g_get_prgname(void);
+extern int strcmp(const char *a, const char *b);
 
 static void update(gpointer win)
 {
@@ -50,6 +53,10 @@ static gboolean on_realize(void *ihint, guint n, const void *params, gpointer da
 void gtk_module_init(int *argc, char ***argv)
 {
     (void)argc; (void)argv;
+    /* GTK has set the program name (from argv[0]) before it loads modules */
+    const char *prg = g_get_prgname();
+    if (!prg || strcmp(prg, "xfce4-terminal") != 0)
+        return;
     /* the module may load before any widget exists: make sure the class (and so
        its "realize" signal) is set up, then hook it */
     g_type_class_ref(gtk_widget_get_type());

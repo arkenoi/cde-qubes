@@ -32,9 +32,9 @@ CDE_EXCLUDE='--exclude=tests --exclude=pytest.ini --exclude=legacy_readmes
 # for GTK and GObject: without them, programs that load GTK privately (python gi)
 # crash with "undefined symbol gtk_widget_get_type".
 cc -O2 -shared -fPIC -Wl,--no-as-needed -Wl,-z,defs -o "$work/libcde-decor.so" \
-    src/cde-decor/cde-decor.c -l:libgtk-3.so.0 -l:libgobject-2.0.so.0
+    src/cde-decor/cde-decor.c -l:libgtk-3.so.0 -l:libgobject-2.0.so.0 -l:libglib-2.0.so.0
 needed=$(readelf -d "$work/libcde-decor.so" | grep NEEDED)
-for lib in libgtk-3.so.0 libgobject-2.0.so.0; do
+for lib in libgtk-3.so.0 libgobject-2.0.so.0 libglib-2.0.so.0; do
     case $needed in *"[$lib]"*) ;; *) echo "libcde-decor.so: no NEEDED $lib" >&2; exit 1;; esac
 done
 

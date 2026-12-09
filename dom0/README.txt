@@ -40,8 +40,10 @@ Terminal frame and the cde-decor module
 The CDE frame around xfce4-terminal follows the terminal's "Window Borders"
 setting. GTK themes can't see that setting, so the installer adds a tiny GTK 3
 module (cde-decor/libcde-decor.so, source cde-decor/cde-decor.c, ~50 lines)
-to ~/.local/lib/cde-qubes and lists it in xsettings /Gtk/Modules. It only adds
-a style class to bordered windows. --no-gtk skips it; uninstall removes it.
+to ~/.local/lib/cde-qubes and lists it in xsettings /Gtk/Modules. GTK loads it
+into every GTK 3 program, but it does something only in xfce4-terminal: it adds
+a style class to the terminal's bordered windows. In every other program it
+returns at once. --no-gtk skips it; uninstall removes it.
 
 Qt apps (Qube Manager, Global Config, ...)
 ------------------------------------------

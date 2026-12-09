@@ -82,7 +82,8 @@ Notes
   colours in ~/.config/kdeglobals), run cde-theme-apply in the qube.
 - xfce4-terminal: the CDE frame around the terminal is drawn only while the
   window has borders (View > Window Borders). This needs the cde-decor module,
-  which is added to GTK's module list (gtk-modules / xsettings Gtk/Modules).
+  which is added to GTK's module list (gtk-modules / xsettings Gtk/Modules);
+  it acts only in xfce4-terminal and does nothing in other programs.
 - Qt apps on Fedora / Debian: with Qt 6's GTK plugin (Fedora; Debian's
   qt6-gtk-platformtheme) Qt 6 apps get the exact CDE colours (Qt 6.5 or newer)
   and Qt 5 apps colours Qt derives from the GTK theme. Without it (plain Debian)
