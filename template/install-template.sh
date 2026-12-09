@@ -7,7 +7,8 @@
 #   ./install-template.sh fedora-42-xfce debian-13-xfce whonix-workstation-18 whonix-gateway-18
 #   ./install-template.sh --uninstall fedora-42-xfce
 #
-# Data flows dom0 -> template; the only things read back are status text and,
+# Data flows dom0 -> template; the only things read back are status text (with
+# terminal escape sequences filtered, also when piped to a file or pager) and,
 # as after any template update, its menu entries and their icons (qvm-sync-appmenus).
 # Qubes based on a template see the change after they are restarted.
 set -euo pipefail
@@ -15,7 +16,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 ACTION=install
 case "${1:-}" in
     --uninstall) ACTION=uninstall; shift ;;
-    -h|--help|"") sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help|"") sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac
 [ "$(id -u)" != 0 ] || { echo "run as your normal dom0 user" >&2; exit 1; }
 [ $# -gt 0 ] || { echo "name at least one template" >&2; exit 1; }
@@ -32,7 +33,7 @@ for T in "$@"; do
     was_running=0; qvm-check --quiet --running "$T" 2>/dev/null && was_running=1
     echo "== $T ($ACTION)"
     if tar -C "$HERE/payload" --owner=0 --group=0 -czf - . \
-         | qvm-run --pass-io --no-gui -u root "$T" "$REMOTE"; then
+         | qvm-run --pass-io --no-gui --filter-escape-chars -u root "$T" "$REMOTE"; then
         # menu icons come from the template (Whonix's own tools now have CDE ones):
         # re-read them while it runs; this also refreshes the qubes based on it
         if qvm-sync-appmenus "$T" >/dev/null 2>&1; then
