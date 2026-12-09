@@ -1,0 +1,197 @@
+#!/bin/sh
+# cde-theme-apply - per-qube helper installed by the CDE template installer.
+# The template already makes the CDE look the default. Run this in a qube
+# (as the normal user) only where something overrides that default:
+#
+#   cde-theme-apply              set GTK theme/icons for this qube's user
+#                                (needed if the qube had its own theme setting);
+#                                where Qt uses our kdeglobals (Whonix 18), also drops
+#                                the user's own Qt colours / font / icons from theirs
+#   cde-theme-apply --firefox [PROFILE_DIR]
+#                                CDE look for Firefox (close Firefox first)
+#   cde-theme-apply --chromium   copy the Chromium theme + controls extension
+#                                into ~/.local/share/cde-qubes and say how to load them
+#   cde-theme-apply --obsidian [VAULT_DIR...]
+#                                CDE Motif theme for Obsidian vaults (default:
+#                                every vault Obsidian knows about in this qube)
+#   cde-theme-apply --revert     undo the per-user settings (not browsers/Obsidian)
+#   cde-theme-apply --revert-firefox [PROFILE_DIR]
+#   cde-theme-apply --revert-obsidian [VAULT_DIR...]
+#
+# Not for Tor Browser: restyling it changes how pages render, which makes
+# you stand out from other Tor Browser users.
+set -eu
+SHARE=/usr/share/cde-qubes
+STATE=${XDG_DATA_HOME:-$HOME/.local/share}/cde-qubes
+THEME=cdetheme ICONS=NsCDE
+MOD=/usr/lib/cde-qubes/libcde-decor.so   # lets the theme follow window borders
+add_mod() {  # module list with ours added once and older cde-decor paths dropped
+    printf '%s' "$1" | tr ':' '\n' | awk -v m="$MOD" 'NF && ($0 == m || $0 !~ /\/libcde-decor\.so$/) && !seen[$0]++ {out = out (out ? ":" : "") $0} END {if (!seen[m]) out = out (out ? ":" : "") m; print out}'
+}
+
+ini_set() {  # file key value
+    python3 - "$@" <<'EOF'
+import configparser, os, sys
+path, key, val = sys.argv[1:]
+cp = configparser.ConfigParser(interpolation=None); cp.optionxform = str
+if os.path.exists(path): cp.read(path)
+if not cp.has_section("Settings"): cp.add_section("Settings")
+if val: cp["Settings"][key] = val
+else: cp["Settings"].pop(key, None)
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path, "w") as f: cp.write(f, space_around_delimiters=False)
+EOF
+}
+ini_get() { python3 -c 'import configparser,sys;c=configparser.ConfigParser(interpolation=None);c.read(sys.argv[1]);print(c.get("Settings",sys.argv[2],fallback=""))' "$1" "$2"; }
+KDEG=${XDG_CONFIG_HOME:-$HOME/.config}/kdeglobals
+kdeg_drop() {  # remove the user's own values for what our kdeglobals sets
+    python3 - "$KDEG" /usr/share/cde-qubes/xdg/kdeglobals <<'EOF'
+import configparser, sys
+path, ours = sys.argv[1:]
+def load(f):
+    cp = configparser.RawConfigParser(strict=False, comment_prefixes=('#',)); cp.optionxform = str
+    cp.read(f); return cp
+cp, ref = load(path), load(ours)
+for sec in ref.sections():
+    for k in ref[sec]:
+        if cp.has_section(sec):
+            cp.remove_option(sec, k)
+with open(path, "w") as f:
+    cp.write(f, space_around_delimiters=False)
+EOF
+}
+have_xfconf() { command -v xfconf-query >/dev/null 2>&1 && xfconf-query -c xsettings -l >/dev/null 2>&1; }
+
+case "${1:-}" in
+"")
+    mkdir -p "$STATE"
+    if [ ! -f "$STATE/before" ]; then
+        {
+            for v in 3.0 4.0; do
+                f=$HOME/.config/gtk-$v/settings.ini
+                echo "gtk$v.theme=$(ini_get "$f" gtk-theme-name 2>/dev/null || true)"
+                echo "gtk$v.icons=$(ini_get "$f" gtk-icon-theme-name 2>/dev/null || true)"
+            done
+            echo "gtk3.0.modules=$(ini_get "$HOME/.config/gtk-3.0/settings.ini" gtk-modules 2>/dev/null || true)"
+            if have_xfconf; then
+                echo "xf.modules=$(xfconf-query -c xsettings -p /Gtk/Modules 2>/dev/null || true)"
+                echo "xf.theme=$(xfconf-query -c xsettings -p /Net/ThemeName 2>/dev/null || true)"
+                echo "xf.icons=$(xfconf-query -c xsettings -p /Net/IconThemeName 2>/dev/null || true)"
+            fi
+        } > "$STATE/before"
+    fi
+    for v in 3.0 4.0; do
+        f=$HOME/.config/gtk-$v/settings.ini
+        ini_set "$f" gtk-theme-name "$THEME"; ini_set "$f" gtk-icon-theme-name "$ICONS"
+    done
+    f=$HOME/.config/gtk-3.0/settings.ini
+    ini_set "$f" gtk-modules "$(add_mod "$(ini_get "$f" gtk-modules 2>/dev/null || true)")"
+    if have_xfconf; then
+        xfconf-query -c xsettings -p /Gtk/Modules -n -t string -s "$(add_mod "$(xfconf-query -c xsettings -p /Gtk/Modules 2>/dev/null || true)")"
+        xfconf-query -c xsettings -p /Net/ThemeName -n -t string -s "$THEME"
+        xfconf-query -c xsettings -p /Net/IconThemeName -n -t string -s "$ICONS"
+    fi
+    if [ -f "$KDEG" ] && [ -f /usr/share/cde-qubes/xdg/kdeglobals ]; then
+        [ -f "$STATE/kdeglobals.before" ] || cp -p "$KDEG" "$STATE/kdeglobals.before"
+        kdeg_drop
+    fi
+    echo "CDE look set for $USER in this qube. Restart apps that don't pick it up."
+    ;;
+--revert)
+    [ -f "$STATE/before" ] || { echo "nothing to revert"; exit 0; }
+    get() { sed -n "s/^$1=//p" "$STATE/before"; }
+    for v in 3.0 4.0; do
+        f=$HOME/.config/gtk-$v/settings.ini
+        ini_set "$f" gtk-theme-name "$(get "gtk$v.theme")"; ini_set "$f" gtk-icon-theme-name "$(get "gtk$v.icons")"
+    done
+    ini_set "$HOME/.config/gtk-3.0/settings.ini" gtk-modules "$(get gtk3.0.modules)"
+    if have_xfconf && grep -q '^xf\.' "$STATE/before"; then
+        for k in theme:Net/ThemeName icons:Net/IconThemeName modules:Gtk/Modules; do
+            val=$(get "xf.${k%%:*}")
+            if [ -n "$val" ]; then xfconf-query -c xsettings -p "/${k#*:}" -n -t string -s "$val"
+            else xfconf-query -c xsettings -p "/${k#*:}" -r 2>/dev/null || true; fi
+        done
+    fi
+    if [ -f "$STATE/kdeglobals.before" ]; then
+        cp -p "$STATE/kdeglobals.before" "$KDEG"; rm -f "$STATE/kdeglobals.before"
+    fi
+    rm -f "$STATE/before"
+    echo "Per-user settings reverted (the template default still applies)."
+    ;;
+--firefox)
+    shift; exec "$SHARE/firefox/install.sh" "$@" ;;
+--revert-firefox)
+    shift; exec "$SHARE/firefox/install.sh" --uninstall "$@" ;;
+--chromium)
+    mkdir -p "$STATE"
+    rm -rf "$STATE/chromium-theme" "$STATE/chromium-controls"
+    cp -r "$SHARE/chromium-theme" "$SHARE/chromium-controls" "$STATE/"
+    chmod -R u+w "$STATE/chromium-theme" "$STATE/chromium-controls"
+    cat <<EOF
+Copied. In Chromium open chrome://extensions, turn on "Developer mode",
+then "Load unpacked" twice:
+  $STATE/chromium-theme
+  $STATE/chromium-controls
+EOF
+    ;;
+--obsidian|--revert-obsidian)
+    mode=$1; shift
+    exec python3 - "$mode" "$SHARE/obsidian/CDE Motif" "$@" <<'PYEOF'
+import json, os, shutil, sys
+mode, src, vaults = sys.argv[1], sys.argv[2], sys.argv[3:]
+NAME = "CDE Motif"
+home = os.path.expanduser("~")
+if not vaults:
+    # vaults Obsidian knows about (native, snap and flatpak installs)
+    for cfg in (".config/obsidian", "snap/obsidian/current/.config/obsidian",
+                ".var/app/md.obsidian.Obsidian/config/obsidian"):
+        try:
+            with open(os.path.join(home, cfg, "obsidian.json")) as f:
+                vaults += [v["path"] for v in json.load(f).get("vaults", {}).values() if v.get("path")]
+        except (OSError, ValueError, AttributeError, KeyError):
+            pass
+    vaults = sorted(set(vaults))
+    if not vaults:
+        sys.exit("no Obsidian vaults found; name one: cde-theme-apply --obsidian ~/MyVault")
+rc = 0
+for v in vaults:
+    cfg = os.path.join(os.path.abspath(v), ".obsidian")
+    if not os.path.isdir(cfg):
+        print(f"{v}: not an Obsidian vault (no .obsidian/), skipped"); rc = 1; continue
+    app = os.path.join(cfg, "appearance.json")
+    bak = os.path.join(cfg, "appearance.json.cde-backup")
+    tdir = os.path.join(cfg, "themes", NAME)
+    try:
+        data = json.load(open(app)) if os.path.exists(app) else {}
+    except ValueError:
+        print(f"{v}: appearance.json is not valid JSON, skipped"); rc = 1; continue
+    if mode == "--obsidian":
+        if not os.path.exists(bak):
+            with open(bak, "w") as f:
+                json.dump({"existed": os.path.exists(app), "cssTheme": data.get("cssTheme", "")}, f)
+        shutil.rmtree(tdir, ignore_errors=True)
+        shutil.copytree(src, tdir)
+        data["cssTheme"] = NAME
+        msg = "CDE Motif theme set"
+    else:
+        if not os.path.exists(bak):
+            print(f"{v}: nothing to revert"); continue
+        old = json.load(open(bak))
+        shutil.rmtree(tdir, ignore_errors=True)
+        data["cssTheme"] = old.get("cssTheme", "")
+        os.remove(bak)
+        if not old.get("existed") and list(data) == ["cssTheme"]:
+            os.remove(app); print(f"{v}: reverted"); continue
+        msg = f"reverted to theme '{data['cssTheme'] or 'default'}'"
+    tmp = app + ".cde-tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=2)
+    os.replace(tmp, app)
+    print(f"{v}: {msg}")
+print("If Obsidian is open and doesn't switch, reload it (Ctrl+P, 'Reload app without saving').")
+sys.exit(rc)
+PYEOF
+    ;;
+-h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+*) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
+esac

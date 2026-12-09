@@ -1,0 +1,3676 @@
+{
+ "QtGtk3Palettes": {
+  "SystemPalette": {
+   "Window": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "WindowText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Button": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "ButtonText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Light": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Midlight": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Mid": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#a8978f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#a8978f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#a8978f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Dark": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Shadow": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Base": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "AlternateBase": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Text": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "PlaceholderText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Highlight": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "HighlightedText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "ToolTipBase": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#e7deda",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "ToolTipText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "BrightText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Link": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#244953",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#244953",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#244953",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "LinkVisited": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#3e7c8d",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#3e7c8d",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#3e7c8d",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "LabelPalette": {
+   "WindowText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "TabBarPalette": {
+   "WindowText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "MenuPalette": {
+   "ButtonText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "GroupBoxPalette": {
+   "WindowText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "ButtonText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Text": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "CheckBoxPalette": {
+   "Base": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Text": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "WindowText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "RadioButtonPalette": {
+   "Base": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#c6b2a8",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Text": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "WindowText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#000000",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#6b605b",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "TextLineEditPalette": {
+   "Base": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Text": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "PlaceholderText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Highlight": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "HighlightedText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "TextEditPalette": {
+   "Base": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Text": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "PlaceholderText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Highlight": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "HighlightedText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "ItemViewPalette": {
+   "Base": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Text": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "PlaceholderText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Highlight": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "HighlightedText": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "AlternateBase": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#686f82",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "HeaderPalette": {
+   "Button": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#585e6e",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#585e6e",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#585e6e",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "ButtonText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Light": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Midlight": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#babdc6",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Dark": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#32363f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#32363f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#32363f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Shadow": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#32363f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#32363f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#32363f",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  },
+  "MenuBarPalette": {
+   "Window": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Button": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#4992a7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "ButtonText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "WindowText": [
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Active",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Inactive",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#ffffff",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "Disabled",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Light": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#adced7",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ],
+   "Dark": [
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Unknown",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#244953",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Light",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#244953",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    },
+    {
+     "ColorGroup": "All",
+     "ColorScheme": "Dark",
+     "SourceType": "Fixed",
+     "SourceData": {
+      "FixedBrush": {
+       "Color": "#244953",
+       "Height": 0,
+       "Width": 0
+      }
+     }
+    }
+   ]
+  }
+ }
+}

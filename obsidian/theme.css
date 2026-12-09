@@ -1,0 +1,369 @@
+/* CDE Motif — Obsidian theme (Broica palette), matching the cdetheme GTK theme.
+ *
+ * One rule, as in CDE itself:
+ *   window chrome  = tan   #c6b2a8, black text, raised bevels
+ *   work areas     = slate #686f82, white text, sunken bevels (editor, lists, fields)
+ *   selection      = teal  #4992a7, white text
+ *   accent / "on"  = orange #eda870
+ * Same look in light and dark mode.
+ */
+
+/* ------------------------------------------------------------------ palette */
+body {
+  --cde-teal: #4992a7;   --cde-teal-ts: #adced7;   --cde-teal-bs: #244953;   --cde-teal-dk: #3e7c8d;
+  --cde-tan: #c6b2a8;    --cde-tan-ts: #e7deda;    --cde-tan-bs: #6b605b;    --cde-tan-dk: #a8978f;
+  --cde-slate: #686f82;  --cde-slate-ts: #babdc6;  --cde-slate-bs: #32363f;  --cde-slate-dk: #585e6e;
+  --cde-orange: #eda870; --cde-orange-ts: #f7dac1; --cde-orange-bs: #7f5a3c;
+  --cde-ink: #000;       --cde-ink-muted: #3b3430; --cde-ink-faint: #61574f;
+
+  /* bevel shorthands */
+  --cde-raised:  inset 1px 1px 0 var(--cde-tan-ts), inset -1px -1px 0 var(--cde-tan-bs),
+                 inset 2px 2px 0 var(--cde-tan-ts), inset -2px -2px 0 var(--cde-tan-bs);
+  --cde-sunken:  inset 1px 1px 0 var(--cde-slate-bs), inset -1px -1px 0 var(--cde-slate-ts),
+                 inset 2px 2px 0 var(--cde-slate-bs), inset -2px -2px 0 var(--cde-slate-ts);
+  --cde-pressed: inset 1px 1px 0 var(--cde-tan-bs), inset -1px -1px 0 var(--cde-tan-ts),
+                 inset 2px 2px 0 var(--cde-tan-bs), inset -2px -2px 0 var(--cde-tan-ts);
+  --cde-etched:  inset 1px 1px 0 var(--cde-tan-bs), inset -1px -1px 0 var(--cde-tan-ts),
+                 inset 2px 2px 0 var(--cde-tan-ts), inset -2px -2px 0 var(--cde-tan-bs);
+}
+
+.theme-light, .theme-dark {
+  color-scheme: light;
+
+  --font-interface-theme: "Charis SIL", serif;
+  --font-text-theme: "Charis SIL", serif;
+  --font-monospace-theme: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+  --font-ui-smaller: 12px; --font-ui-small: 13px; --font-ui-medium: 14px; --font-ui-large: 18px;
+
+  --radius-s: 0; --radius-m: 0; --radius-l: 0; --radius-xl: 0;
+  --button-radius: 0; --input-radius: 0; --checkbox-radius: 0; --tab-radius: 0; --toggle-radius: 0;
+  --toggle-thumb-radius: 0; --clickable-icon-radius: 0; --callout-radius: 0; --modal-radius: 0;
+  --code-radius: 0; --tag-radius: 0; --setting-items-radius: 0;
+  --shadow-s: none; --shadow-l: none; --input-shadow: none; --input-shadow-hover: none;
+  --border-width: 1px;
+
+  /* default context = window chrome (tan) */
+  --background-primary: var(--cde-slate);          /* editor */
+  --background-primary-alt: var(--cde-slate-dk);
+  --background-secondary: var(--cde-tan);
+  --background-secondary-alt: var(--cde-tan-dk);
+  --background-modifier-border: var(--cde-tan-bs);
+  --background-modifier-border-hover: var(--cde-tan-bs);
+  --background-modifier-border-focus: #000;
+  --background-modifier-hover: var(--cde-tan-ts);
+  --background-modifier-active-hover: var(--cde-teal);
+  --background-modifier-form-field: var(--cde-slate);
+  --background-modifier-form-field-highlighted: var(--cde-slate);
+  --divider-color: var(--cde-tan-bs);
+  --divider-width: 2px;
+
+  --text-normal: var(--cde-ink);
+  --text-muted: var(--cde-ink-muted);
+  --text-faint: var(--cde-ink-faint);
+  --text-on-accent: #000;
+  --text-on-accent-inverted: #fff;
+  --text-accent: var(--cde-teal-bs);
+  --text-accent-hover: #000;
+  --text-selection: rgba(237,168,112,.5);
+  --text-highlight-bg: rgba(237,168,112,.6);
+  --text-error: #8b1a1a;
+
+  --interactive-normal: var(--cde-tan);
+  --interactive-hover: var(--cde-tan-ts);
+  --interactive-accent: var(--cde-orange);
+  --interactive-accent-hover: var(--cde-orange-ts);
+  --color-accent: var(--cde-orange);
+  --color-accent-1: var(--cde-orange-ts);
+  --color-accent-2: var(--cde-orange-ts);
+  --icon-color: #000; --icon-color-hover: #000; --icon-color-active: #000; --icon-color-focused: #000;
+  --icon-opacity: 1; --icon-opacity-hover: 1;
+
+  --titlebar-background: var(--cde-teal); --titlebar-background-focused: var(--cde-teal);
+  --titlebar-text-color: #fff; --titlebar-text-color-focused: #fff;
+  --tab-container-background: var(--cde-teal);
+  --tab-background-active: var(--cde-tan);
+  --tab-text-color: #fff; --tab-text-color-focused: #fff;
+  --tab-text-color-active: #000; --tab-text-color-focused-active: #000; --tab-text-color-focused-active-current: #000;
+  --tab-outline-color: transparent; --tab-divider-color: transparent;
+  --ribbon-background: var(--cde-tan); --ribbon-background-collapsed: var(--cde-tan);
+  --status-bar-background: var(--cde-tan); --status-bar-text-color: #000; --status-bar-border-color: transparent;
+  --status-bar-border-width: 0;
+  --modal-background: var(--cde-tan); --modal-border-color: transparent; --modal-border-width: 0;
+  --modal-sidebar-background: var(--cde-tan);
+  --settings-background: var(--cde-tan);
+  --setting-items-background: transparent; --setting-items-border-width: 0; --setting-items-padding: 10px 14px;
+  --prompt-border-color: transparent; --prompt-border-width: 0;
+  --nav-item-color: #fff; --nav-item-color-hover: #fff; --nav-item-color-active: #fff; --nav-item-color-selected: #fff;
+  --nav-item-background-hover: var(--cde-slate-dk);
+  --nav-item-background-active: var(--cde-teal);
+  --nav-item-background-selected: var(--cde-teal);
+  --nav-collapse-icon-color: var(--cde-slate-ts); --nav-collapse-icon-color-collapsed: var(--cde-slate-ts);
+  --nav-indentation-guide-color: rgba(255,255,255,.15);
+  --toggle-thumb-color: var(--cde-tan);
+  --toggle-s-width: 34px; --toggle-s-thumb-width: 14px; --toggle-s-thumb-height: 14px;
+  --scrollbar-bg: var(--cde-tan-dk); --scrollbar-thumb-bg: var(--cde-tan); --scrollbar-active-thumb-bg: var(--cde-tan-ts);
+  --graph-node: var(--cde-orange-ts); --graph-line: var(--cde-slate-ts); --graph-node-unresolved: var(--cde-slate-ts);
+  --tag-background: var(--cde-teal); --tag-background-hover: var(--cde-teal-dk); --tag-color: #fff; --tag-color-hover: #fff;
+  --tag-border-color: var(--cde-teal-ts); --tag-border-width: 1px;
+}
+
+/* ------------------------------------------------- slate context (work areas) */
+.workspace-split.mod-root .view-content,
+.nav-files-container, .search-result-container, .tag-container, .backlink-pane, .outline,
+.prompt-results, .suggestion-container,
+.markdown-source-view, .markdown-reading-view {
+  --text-normal: #fff;
+  --text-muted: var(--cde-slate-ts);
+  --text-faint: #9ea3b0;
+  --text-accent: var(--cde-orange-ts);
+  --text-accent-hover: #fff;
+  --icon-color: #fff; --icon-color-hover: #fff;
+  --background-modifier-hover: var(--cde-slate-dk);
+  --background-modifier-border: var(--cde-slate-bs);
+  --link-color: var(--cde-orange-ts); --link-color-hover: #fff;
+  --link-external-color: var(--cde-orange-ts); --link-external-color-hover: #fff;
+  --link-unresolved-color: var(--cde-slate-ts);
+  --h1-color: #fff; --h2-color: #fff; --h3-color: var(--cde-orange-ts); --h4-color: var(--cde-orange-ts);
+  --h5-color: var(--cde-slate-ts); --h6-color: var(--cde-slate-ts);
+  --checkbox-color: var(--cde-orange); --checkbox-color-hover: var(--cde-orange-ts);
+  --checkbox-border-color: var(--cde-tan-bs); --checkbox-marker-color: #000;
+  --checklist-done-color: var(--cde-slate-ts);
+  --blockquote-border-color: var(--cde-orange); --blockquote-color: #fff;
+  --code-background: var(--cde-slate-dk); --code-normal: #fff;
+  --hr-color: var(--cde-slate-ts);
+  color: #fff;
+}
+
+/* --------------------------------------------------------- window chrome */
+.workspace { background: var(--cde-tan); }
+
+/* tab strips: teal, raised top edge */
+.workspace-tab-header-container {
+  background: var(--cde-teal) !important; border-bottom: 0 !important;
+  box-shadow: inset 0 2px 0 var(--cde-teal-ts), inset 0 -2px 0 var(--cde-teal-bs);
+}
+.workspace-tab-header-container-inner { padding-top: 4px; }
+.workspace-tab-header { border-radius: 0 !important; }
+.workspace-tab-header::before, .workspace-tab-header::after { display: none !important; }
+.workspace-tab-header-inner {
+  background: var(--cde-teal-dk); color: #fff; border-radius: 0;
+  box-shadow: inset 2px 2px 0 var(--cde-teal-ts), inset -2px 0 0 var(--cde-teal-bs);
+}
+.workspace-tab-header.is-active .workspace-tab-header-inner {
+  background: var(--cde-tan); color: #000;
+  box-shadow: inset 2px 2px 0 var(--cde-tan-ts), inset -2px 0 0 var(--cde-tan-bs);
+}
+.workspace-tab-header:not(.is-active):hover .workspace-tab-header-inner { background: var(--cde-teal); }
+.workspace-tab-header .workspace-tab-header-inner-icon, .workspace-tab-header .workspace-tab-header-inner-title { color: inherit; --icon-color: currentColor; }
+.workspace-tab-header .workspace-tab-header-inner-close-button { border-radius: 0; color: inherit; }
+.workspace-tab-header-new-tab .clickable-icon, .workspace-tab-header-tab-list .clickable-icon,
+.sidebar-toggle-button .clickable-icon, .titlebar-button { color: #fff; --icon-color: #fff; }
+
+/* view header (above the editor): tan bar like a Motif menu bar */
+.view-header {
+  background: var(--cde-tan) !important; color: #000; border-bottom: 0 !important;
+  box-shadow: inset 0 -2px 0 var(--cde-tan-bs), inset 0 2px 0 var(--cde-tan-ts);
+}
+.view-header-title, .view-header-breadcrumb { color: #000 !important; }
+
+/* sunken editor and list panes */
+.workspace-split.mod-root .view-content { background: var(--cde-slate); box-shadow: var(--cde-sunken); }
+.workspace-split.mod-left-split .workspace-leaf-content, .workspace-split.mod-right-split .workspace-leaf-content { background: var(--cde-tan); }
+.nav-files-container, .search-result-container, .tag-container, .backlink-pane, .outline {
+  background: var(--cde-slate) !important; box-shadow: var(--cde-sunken); margin: 0 6px 6px; padding: 6px 2px !important;
+}
+.nav-header { padding: 6px 6px 4px; }
+.workspace-leaf-resize-handle { background: var(--cde-tan) !important; }
+.workspace-split.mod-left-split > .workspace-leaf-resize-handle { box-shadow: inset 2px 0 0 var(--cde-tan-ts), inset -2px 0 0 var(--cde-tan-bs); }
+
+/* file tree rows */
+.tree-item-self, .nav-file-title, .nav-folder-title { border-radius: 0 !important; color: #fff; }
+.tree-item-self.is-active, .nav-file-title.is-active, .tree-item-self.is-selected { background: var(--cde-teal) !important; color: #fff !important; }
+
+/* ribbon: tan with raised icon buttons, like a front panel */
+.workspace-ribbon { background: var(--cde-tan) !important; border: 0 !important; box-shadow: inset -2px 0 0 var(--cde-tan-bs), inset 2px 0 0 var(--cde-tan-ts); }
+.workspace-ribbon.mod-left { padding-top: 6px; }
+.side-dock-ribbon-action, .side-dock-settings .clickable-icon {
+  border-radius: 0 !important; background: var(--cde-tan); box-shadow: var(--cde-raised); margin: 2px 0;
+  --icon-color: #000; color: #000;
+}
+.side-dock-ribbon-action:hover { background: var(--cde-tan-ts) !important; }
+.side-dock-ribbon-action:active { box-shadow: var(--cde-pressed); background: var(--cde-tan-dk) !important; }
+
+/* small toolbar icon buttons (file explorer header, view header): raised */
+.nav-buttons-container .clickable-icon, .view-header .clickable-icon, .nav-action-button {
+  border-radius: 0 !important; background: var(--cde-tan); box-shadow: var(--cde-raised);
+  --icon-color: #000; color: #000; padding: 4px 5px; margin: 0 1px;
+}
+.nav-buttons-container .clickable-icon:hover, .view-header .clickable-icon:hover { background: var(--cde-tan-ts) !important; }
+.nav-buttons-container .clickable-icon:is(:active, .is-active), .view-header .clickable-icon:active {
+  background: var(--cde-tan-dk) !important; box-shadow: var(--cde-pressed);
+}
+.view-header .clickable-icon.is-disabled { opacity: .45; }
+
+/* vault switcher + status bar: raised tan strips */
+.workspace-sidedock-vault-profile { background: var(--cde-tan) !important; border-top: 0 !important; box-shadow: var(--cde-raised); color: #000; }
+.status-bar {
+  background: var(--cde-tan) !important; color: #000 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: var(--cde-raised) !important; padding: 3px 8px;
+}
+.status-bar-item { color: #000; --icon-color: #000; }
+.status-bar-item + .status-bar-item { box-shadow: -1px 0 0 var(--cde-tan-ts), -2px 0 0 var(--cde-tan-bs); }
+
+/* ------------------------------------------------------------- controls */
+button:not(.clickable-icon):not(.checkbox-container), .dropdown, .mod-cta, .modal-button-container button {
+  background: var(--cde-tan) !important; color: #000 !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: var(--cde-raised) !important; padding: 4px 14px; font-family: var(--font-interface);
+}
+button:not(.clickable-icon):not(.checkbox-container):hover { background: var(--cde-tan-ts) !important; }
+button:not(.clickable-icon):not(.checkbox-container):active { background: var(--cde-tan-dk) !important; box-shadow: var(--cde-pressed) !important; }
+button.mod-cta {
+  background: var(--cde-orange) !important;
+  box-shadow: inset 2px 2px 0 var(--cde-orange-ts), inset -2px -2px 0 var(--cde-orange-bs) !important;
+}
+button.mod-warning { background: #c26a5a !important; color: #fff !important; }
+.dropdown {
+  background: var(--cde-teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='6'%3E%3Crect width='14' height='6' fill='%234992a7'/%3E%3Cpath d='M0 6V0h14' stroke='%23adced7' stroke-width='2' fill='none'/%3E%3Cpath d='M0 6h14V0' stroke='%23244953' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 8px center !important;
+  color: #fff !important; padding-right: 30px !important;
+  box-shadow: inset 2px 2px 0 var(--cde-teal-ts), inset -2px -2px 0 var(--cde-teal-bs) !important;
+}
+
+input[type=text], input[type=search], input[type=email], input[type=password], input[type=number], input[type=url],
+input[type=date], input[type=datetime-local], textarea, .prompt-input, .search-input-container input,
+.metadata-input-text, .multi-select-container {
+  background: var(--cde-slate) !important; color: #fff !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: var(--cde-sunken) !important; padding: 4px 8px;
+}
+input:focus, textarea:focus { outline: 1px solid #000 !important; outline-offset: -5px; }
+input::placeholder, textarea::placeholder { color: var(--cde-slate-ts) !important; }
+.search-input-container::before, .search-input-clear-button { color: var(--cde-slate-ts); --icon-color: var(--cde-slate-ts); }
+
+/* checkboxes: bevelled squares */
+input[type=checkbox] {
+  border: 0 !important; border-radius: 0 !important; background-color: var(--cde-tan) !important;
+  box-shadow: inset 1px 1px 0 var(--cde-tan-ts), inset -1px -1px 0 var(--cde-tan-bs), inset 2px 2px 0 var(--cde-tan-ts), inset -2px -2px 0 var(--cde-tan-bs) !important;
+}
+input[type=checkbox]:checked {
+  background-color: var(--cde-orange) !important;
+  box-shadow: inset 2px 2px 0 var(--cde-orange-bs), inset -2px -2px 0 var(--cde-orange-ts) !important;
+}
+input[type=checkbox]:checked::after { background-color: #000 !important; }
+
+/* toggles: square Motif-style slider in a sunken trough */
+.checkbox-container {
+  background: var(--cde-tan-dk) !important; border-radius: 0 !important; width: 36px; height: 18px;
+  box-shadow: inset 2px 2px 0 var(--cde-tan-bs), inset -2px -2px 0 var(--cde-tan-ts) !important;
+}
+.checkbox-container.is-enabled { background: var(--cde-orange) !important;
+  box-shadow: inset 2px 2px 0 var(--cde-orange-bs), inset -2px -2px 0 var(--cde-orange-ts) !important; }
+.checkbox-container::after {
+  border-radius: 0 !important; background: var(--cde-tan) !important; width: 14px; height: 14px; top: 2px; left: 2px;
+  box-shadow: inset 2px 2px 0 var(--cde-tan-ts), inset -2px -2px 0 var(--cde-tan-bs) !important;
+}
+.checkbox-container.is-enabled::after { transform: translateX(18px); }
+input[type=range] { accent-color: var(--cde-teal); }
+
+/* --------------------------------------------------- modals & settings */
+.modal-bg { background-color: rgba(0,0,0,.25) !important; }
+.modal, .prompt {
+  background: var(--cde-tan) !important; color: #000; border: 0 !important; border-radius: 0 !important;
+  box-shadow: var(--cde-raised), 0 0 0 1px #000 !important;
+}
+.modal-title, .modal-header { color: #000; }
+.modal-close-button {
+  border-radius: 0 !important; background: var(--cde-tan) !important; box-shadow: var(--cde-raised); color: #000 !important;
+  --icon-color: #000; width: 24px; height: 24px; top: 8px; inset-inline-end: 8px;
+}
+.modal-close-button:hover { background: var(--cde-tan-ts) !important; }
+
+/* settings: left category list = sunken slate list, teal selection */
+.modal.mod-settings { padding: 0; }
+.modal.mod-settings .vertical-tab-header {
+  background: var(--cde-tan) !important; border: 0 !important; padding: 10px !important;
+}
+.vertical-tab-header-group { background: var(--cde-slate); box-shadow: var(--cde-sunken); padding: 4px; margin-bottom: 10px; }
+.vertical-tab-header-group-title { color: var(--cde-slate-ts) !important; padding: 4px 8px 2px !important; font-weight: bold; }
+.vertical-tab-nav-item { color: #fff !important; border-radius: 0 !important; --icon-color: #fff; padding: 3px 8px !important; }
+.vertical-tab-nav-item .vertical-tab-nav-item-icon { color: #fff !important; }
+.vertical-tab-nav-item:hover { background: var(--cde-slate-dk) !important; }
+.vertical-tab-nav-item.is-active { background: var(--cde-teal) !important; color: #fff !important; }
+
+/* settings: content pane on tan, groups in etched frames */
+.modal.mod-settings .vertical-tab-content-container { box-shadow: inset 2px 0 0 var(--cde-tan-ts), inset 1px 0 0 var(--cde-tan-bs); }
+.modal.mod-settings .vertical-tab-content { background: var(--cde-tan) !important; color: #000; padding: 18px 26px !important; }
+.setting-group .setting-items, .setting-group .setting-group-search {
+  background: transparent !important; border: 0 !important; box-shadow: var(--cde-etched) !important;
+}
+.setting-item:not(.setting-item-heading) { border-top: 0 !important; box-shadow: 0 -1px 0 var(--cde-tan-ts), 0 -2px 0 var(--cde-tan-bs); }
+.setting-item:not(.setting-item-heading):first-child { box-shadow: none; }
+.setting-item-heading .setting-item-name { color: #000; font-weight: bold; font-size: var(--font-ui-medium); }
+.setting-item-name { color: #000 !important; }
+.setting-item-description { color: var(--cde-ink-muted) !important; }
+.setting-item-description a, .modal a { color: var(--cde-teal-bs) !important; }
+.setting-hotkey { background: var(--cde-tan) !important; border-radius: 0 !important; box-shadow: var(--cde-raised); color: #000; padding: 2px 8px; }
+.clickable-icon.setting-editor-extra-setting-button, .setting-item-control .clickable-icon {
+  border-radius: 0; background: var(--cde-tan); box-shadow: var(--cde-raised); --icon-color: #000;
+}
+.community-item, .installed-plugins-container .setting-item { border-radius: 0 !important; }
+
+/* command palette / quick switcher: tan dialog, slate result list */
+.prompt { padding: 8px !important; }
+.prompt-input-container { padding: 0 0 8px !important; border: 0 !important; }
+.prompt-results { background: var(--cde-slate) !important; box-shadow: var(--cde-sunken); padding: 4px !important; }
+.suggestion-item { color: #fff; border-radius: 0 !important; }
+.suggestion-item.is-selected { background: var(--cde-teal) !important; color: #fff !important; }
+.suggestion-item .suggestion-hotkey, .prompt-instructions { color: var(--cde-slate-ts); }
+.prompt-instructions { color: var(--cde-ink-muted); }
+
+/* menus: raised tan, teal highlight, etched separators */
+.menu {
+  background: var(--cde-tan) !important; color: #000; border: 0 !important; border-radius: 0 !important;
+  box-shadow: var(--cde-raised), 0 0 0 1px #000 !important; padding: 4px !important;
+}
+.menu-item { color: #000; border-radius: 0 !important; --icon-color: #000; }
+.menu-item.selected:not(.is-disabled):not(.is-label) { background: var(--cde-teal) !important; color: #fff !important; --icon-color: #fff; }
+.menu-item.is-disabled { color: var(--cde-ink-faint); }
+.menu-separator { border-top: 1px solid var(--cde-tan-bs) !important; border-bottom: 1px solid var(--cde-tan-ts); margin: 4px 0 !important; height: 0; }
+
+/* tooltips */
+.tooltip { background: #fffbe8 !important; color: #000 !important; border: 1px solid #000 !important; border-radius: 0 !important; box-shadow: none !important; }
+.tooltip .tooltip-arrow { display: none; }
+
+/* -------------------------------------------------------------- content */
+.markdown-rendered code, .cm-s-obsidian span.cm-inline-code { border-radius: 0; }
+.markdown-rendered pre, .HyperMD-codeblock { border-radius: 0 !important; }
+.markdown-rendered pre { box-shadow: var(--cde-sunken); }
+a.tag, .cm-hashtag { border-radius: 0 !important; }
+.callout { border-radius: 0; box-shadow: inset 2px 2px 0 var(--cde-slate-ts), inset -2px -2px 0 var(--cde-slate-bs); background-color: rgba(var(--callout-color), .12); }
+.callout:is([data-callout="note"], [data-callout="info"], [data-callout="todo"], [data-callout="abstract"],
+            [data-callout="summary"], [data-callout="tldr"], [data-callout="example"], [data-callout="quote"]) {
+  --callout-color: 173, 206, 215;
+}
+.inline-title { color: #fff; }
+.metadata-container { --metadata-background: transparent; }
+
+/* --------------------------------------------------- Motif scrollbars */
+::-webkit-scrollbar { width: 14px !important; height: 14px !important; background: var(--cde-tan-dk) !important; }
+::-webkit-scrollbar-track { background: var(--cde-tan-dk) !important; box-shadow: inset 1px 1px 0 var(--cde-tan-bs), inset -1px -1px 0 var(--cde-tan-ts); }
+::-webkit-scrollbar-thumb {
+  background: var(--cde-tan) !important; border-radius: 0 !important; border: 0 !important; min-height: 30px;
+  box-shadow: inset 2px 2px 0 var(--cde-tan-ts), inset -2px -2px 0 var(--cde-tan-bs) !important;
+}
+::-webkit-scrollbar-thumb:active { box-shadow: inset 2px 2px 0 var(--cde-tan-bs), inset -2px -2px 0 var(--cde-tan-ts) !important; }
+::-webkit-scrollbar-corner { background: var(--cde-tan) !important; }
+
+/* fixes */
+.vertical-tab-header-group:not(:has(.vertical-tab-nav-item)) { display: none; }
+.search-input-container input, .setting-group-search input { padding-inline-start: 30px !important; }
+.search-input-container input + .search-input-clear-button { inset-inline-end: 6px; }
+
+/* graph view sits on slate: light nodes and labels */
+body.theme-light, body.theme-dark, .graph-view, .workspace-leaf-content[data-type="graph"], .workspace-leaf-content[data-type="localgraph"] {
+  --graph-text: #ffffff;
+  --graph-line: var(--cde-slate-ts);
+  --graph-node: var(--cde-orange-ts);
+  --graph-node-focused: #ffffff;
+  --graph-node-unresolved: var(--cde-slate-ts);
+  --graph-node-tag: var(--cde-teal-ts);
+  --graph-node-attachment: #d8c3b8;
+}

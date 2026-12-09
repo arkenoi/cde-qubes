@@ -1,0 +1,34 @@
+# CDE look for Qt apps via Qt's built-in KDE theme (cde-qubes template installer)
+
+[Colors:Window]
+BackgroundNormal=198,178,168
+ForegroundNormal=0,0,0
+
+[Colors:Button]
+BackgroundNormal=198,178,168
+ForegroundNormal=0,0,0
+
+[Colors:View]
+BackgroundNormal=104,111,130
+BackgroundAlternate=104,111,130
+ForegroundNormal=255,255,255
+ForegroundLink=150,210,226
+ForegroundVisited=198,178,168
+
+[Colors:Selection]
+BackgroundNormal=73,146,167
+ForegroundNormal=255,255,255
+
+[Colors:Tooltip]
+BackgroundNormal=231,222,218
+ForegroundNormal=0,0,0
+
+[General]
+font=Charis SIL,10,-1,5,50,0,0,0,0,0
+
+[Icons]
+Theme=NsCDE
+
+[KDE]
+widgetStyle=Windows
+SingleClick=false

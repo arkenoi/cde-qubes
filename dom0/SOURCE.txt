@@ -1,0 +1,139 @@
+Upstream:  https://github.com/netrunner01/cde
+Commit:    cfda54659870c921b92ba6e9f73312fe6f13d050 (2026-07-09), CDE 1.5.3
+Fork:      cde/ is https://github.com/arkenoi/cde branch "qubes" (upstream, the
+           bug-fix branches fix/*, and the changes below as commits);
+           qubes-top/ is https://github.com/arkenoi/qubes-top branch "cde".
+Removed:   .git, tests/, legacy_readmes/, pytest.ini, and the theme's source files
+           (*.xcf, gtk-*/go and process.py, Sprites sources, *.orig.png)
+Added:     cde/scripts/colors/  = colors.py 0.2.2 from PyPI (MIT, LICENSE.colors.py),
+           vendored because Fedora doesn't package it and dom0 has no network.
+Reviewed:  no network code, no compiled binaries, no sudo; writes only under $HOME.
+Patched:   cde/scripts/XfceDecor.py writes window decorations as XPM instead of PNG
+           (helper _save_xpm), and cde/xfwm4/*.png pre-converted to *.xpm.
+           Reason: Qubes' patched xfwm4 tints only .xpm decoration images with the
+           qube label colour; PNG decorations would make every qube's window look
+           the same. Verified with the Qubes-patched xfwm4 4.20 + _QUBES_LABEL_COLOR.
+Font:      default font changed from DejaVu Serif to Charis SIL 13px (modern, well-kerned
+           successor of Bitstream Charter, the X11-era serif); package sil-charis-fonts.
+           Set in scripts/CdePanel/config, cdepanel.py defaults and gtk-*/cdecolors.css.
+Icon:      icons/cdemotif-qubes.png = qubes-logo-icon.png (128x128) from qubes-artwork
+           4.3.9 (CC BY-SA 4.0 / GPL v2), renamed so the panel doesn't grey it out.
+Patched:   cde/scripts/Drawer.py: drawer entries with X-CDE-QubesMenu open the Qubes
+           menu as a cascade from the entry; tooltips show Comment, else the command.
+Added:     cde/scripts/WorkspacePreview.py (hover preview of a workspace's windows);
+           cde/scripts/PicButtonToggle.py: workspace buttons show it after 1 s hover.
+Added:     cde/scripts/SysTray.py: XEmbed system tray in the panel (opts.systray);
+           cdepanel.py inserts it left of the workspace buttons and hands icons back
+           on exit. traybox.py notray takes the tray plugins off the Xfce panels.
+Added:     cde/scripts/PanelStrip.py (minimized panel strip with the tray bump);
+           cdepanel.py: top-left handle button opens the panel menu, top-right
+           minimizes to the strip; tray icons are re-embedded between the two.
+Fixed:     cdepanel.py saveLayout carried the previous button's app/drawer into the next
+           button without one (the clock after the Qubes button got the Qubes drawer);
+           install-dom0.sh repairs layouts saved with that bug.
+Fixed:     busy light (yellow, above EXIT) stops when the launched process has ended or
+           after 30 s: in Qubes a qube app's window belongs to the GUI daemon, so the
+           original "wait for a window of the launched PID" never ended.
+Changed:   Drawer.py draws drawer labels as text at their real size (TextLabel) instead of
+           a 20px picture scaled down to ~10px; black on light, white on dark drawers.
+Fixed:     drag and drop of drawer entries / panel buttons used QUrl(path) (no file:
+           scheme), which toLocalFile() turns into ''; now QUrl.fromLocalFile, and drops
+           accept either. Drawer.dropEvent's fallback referenced an undefined name.
+Added:     cde/scripts/PerfMeter.py (CPU meter: xentop, three styles, opens Qubes Top);
+           cdepanel.py layout keyword "perfmeter".
+Added:     cde/scripts/XfwmPalette.py + XfwmGtkColors.py (dom0 frames in the palette's
+           hue at the GTK-derived lightness; XfwmGtkColors mirrors xfwm4 ui_style.c);
+           ThemeXfce.py runs it after each palette change when Mofit is kept.
+Added:     qubes-top/ = github.com/renehoj/qubes-top commit 92c5fa4 with the CDE
+           restyle and a process list for Windows qubes (fork branch "cde",
+           CDE-CHANGES.txt). The upstream repository has no licence file.
+Added:     cde/scripts/WindowList.py: clicking the current workspace's button opens its
+           window switcher (the workspace preview plus one button per window).
+Added:     cde/scripts/WorkspaceMenu.py: workspace button right-click menu (rename,
+           colour set, wallpaper, favorite qubes per workspace); hooked into cdepanel.py.
+  scripts/Favorites.py   favorite qubes: the primary qube of a workspace takes the file
+           manager / terminal / browser / calendar buttons, their drawers list all
+           favorites (app lists from qubes-desktop-linux-common's qubesappmenus).
+Added:     cde/scripts/KbdLayout.py: keyboard layout flag (XKB via libX11/ctypes).
+           PanelStrip keeps a second flag at the right end of the tray bump, sized like
+           the panel's (smaller if it would not fit the icon row); the bump also shows
+           for the flag alone when there are no tray icons.
+Added:     cde/scripts/PagerColumn.py: the column right of the pager mirrors the lock/pin
+           column (flag level with the lock, EXIT with the pin, busy light between, one
+           centre line); PicButtonCommand.ExitButton draws the EXIT label 2px left.
+Changed:   PanelStrip.PinButton: frameless pixel-art pin in the lock sprite's style
+           (upright when pinned, lying when not), 10% larger than first drawn and drawn
+           at screen pixels over the scaled cell (whole pixels, no smeared outline). Lock command: xfce4-screensaver-command
+           --lock (cdepanel defaults, CdePanel/config*, install-dom0.sh migrates xflock4).
+Added:     cde/scripts/QubesWallpaper.py: the stock Qubes Steel logo (read from dom0's
+           qubes-artwork at run time) over each workspace's backdrop, in its colour
+           set; the Gradient as a pixel-exact Bayer dither; image files zoomed to fill.
+           cde/backdrops/Flat.pm (plain background colour).
+Added:     cde/scripts/QubesIcons.py + 54 cdemotif-*.png in CdePanel/xpm (tools, menu
+           sections, Qubes Top, 5 qube classes x 8 labels; label colours asserted
+           exact by tools/cde-icons.py); used by PicButtonCommand, Drawer, QubesMenu;
+           install-dom0.sh section entries and qubes-top use them.
+Added:     CdePanel/xpm/cdemotif-terminal.png = cde/icon_themes/NsCDE/48x48/apps/terminal.png
+           (NsCDE, GPL-3.0; CDE's terminal icon). QubesIcons maps xfce4-terminal,
+           xfce4-terminal-emulator, xterm and the icons org.xfce.terminal[emulator],
+           utilities-terminal to it (dom0 entries only, as for the Qubes tools).
+Added:     icons/tray: CDE tray icons for the Qubes widgets under their own icon names
+           (qui-domains-scalable, qubes-devices, qui-disk-space[-warn], qui-updates,
+           qui-red-warn, qui-clipboard), 22x22 pixel art + 24/48/SVG, generator
+           tools/cde-tray-icons.py; install-dom0.sh 4g installs them to the user hicolor
+           theme (list in $STATE/tray-icons.list, replaced files saved), uninstall
+           removes them. The widgets have no other use for these names.
+Changed:   SysTray: with Composite the tray advertises a 32-bit visual, so GTK/Qt icons
+           draw with real alpha and are captured as is (from_argb); 24-bit icons (qube
+           icons from guid) keep the white key. Icons are redirected before mapping.
+           fix_contrast leaves icons drawn in both light and dark alone.
+           A failed capture is retried; each new icon is asked to repaint (Expose) once
+           it is mapped, so a capture racing its first paint is corrected.
+Changed:   PerfMeter: the meter is a small grey CDE device like the panel icons (casing
+           lit from the top left, drop shadow, dark grey screen) instead of a slab in
+           colour set 3; all three styles.
+Changed:   ThemeXfce._qubes_tools_css: the Qubes GTK tools' named colours (Global Config,
+           New Qube, Policy Editor, Updater, devices dialogs) redefined in CDE terms in
+           the user gtk.css; qube names in Qubes' light-scheme label colours on a light
+           plate (>= 4.5:1); the Updater's hard-coded blue buttons drawn as CDE buttons.
+           QubesIcons never restyles a qube's entry or an icon given as a path.
+Changed:   PicButtonCommand.keepsColour: the panel's grey filter skips qube icons (entries
+           with X-Qubes-VmName, icons from qubes-appmenus, appvm-/dispvm-/templatevm-...
+           label class icons), so a qube's label colour survives on the panel.
+Changed:   ThemeBackdrops.colorizeSynced: CDE pixmaps recoloured so their dominant colour
+           is the workspace colour (bg); cdepanel.py: no startup dialog for missing orage.
+Changed:   ThemeBackdrops.py: per-workspace recipes (rebuilt only when changed), image
+           files and outside .pm/.xpm as wallpapers, logo; all workspaces applied at once
+           under new file names (xfdesktop caches by path), output-name monitor paths;
+           ThemeXfce.py uses it. Default backdrop Gradient everywhere (cdepanel.py,
+           switchtheme, CdePanel/config*); install-dom0.sh migrates the old default once.
+Added:     cde/scripts/WinTasks.py (window list, qube-aware matching of windows to menu
+           entries, EWMH activate/minimize/close); QubesMenu.py and Drawer.py list an
+           app's running windows to its right ("Other windows" for unmatched ones).
+Changed:   PerfMeter.py: a stubdomain's CPU is added before dividing by the qube's
+           vCPUs (capped at 100%); truncated-name guessing only without xentop -f;
+           no context menu while a launcher is being moved. cdepanel.py: the slot
+           above the meter is no longer a drawer button (the layout keeps none).
+Changed:   XfwmPalette.py: lightness from the gtk.css the running xfwm4 started with
+           (copy per xfwm4 instance); a hand-picked window theme is left alone; the
+           stock theme is selected again when the GTK colours can't be read.
+           ThemeXfce.py also recolours dom0 frames without GTK sync.
+Changed:   PerfMeter.py: an unknown qube in xentop asks for a fresh label read only when the
+           last read worked (a refused or failing Admin API call no longer repeats every 15 s).
+Added:     scripts/PopupKeys.py: one app-wide key filter (panel and the standalone Qubes
+           menu) that gives Xfce's global shortcuts back while a menu holds the keyboard
+           grab: Ctrl/Alt/Super close the menu; Xfce-bound keys (xfconf
+           xfce4-keyboard-shortcuts), Print and XF86 keys close it and are replayed with
+           XTest; menu navigation keys are never taken; xfwm4's move/resize-mode keys are
+           ignored. Hover-opened drawer menus don't reopen right after such a close.
+Changed:   Drawer.py: no Install Icon in every drawer; it is a normal, saved drawer line,
+           added/removed from the entry, drawer-edge and panel-arrow right-click menus;
+           empty drawers show it as an unsaved placeholder; drops go through addEntries
+           (no duplicates; only readable .desktop files, a bad one can't break a drawer);
+           Remove Entry saves at once; lines whose .desktop file is missing for now are
+           kept (they used to be dropped whenever the drawer was saved). QubesMenu "Add to
+           Drawer" adds to an open drawer live (its save used to overwrite the append).
+           GenDefaultDrawersAndLayout skips cdemotif-* launchers; cdemotif-install-icon.desktop
+           is NoDisplay. PopupKeys: a bare-Super binding of our own menu only closes it;
+           a swallowed key is dropped when its menu closes another way; XF86 names
+           resolved in python-xlib's spelling; CDE_POPUPKEYS_DEBUG=1 traces keys.

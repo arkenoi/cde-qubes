@@ -1,0 +1,137 @@
+/* CDE / Motif look for the Firefox interface — Broica palette.
+ * Palette: teal bg #4992a7 (ts #adced7 / bs #244953), tan bg #c6b2a8 (ts #e7deda / bs #6b605b),
+ *          slate field #686f82 (ts #babdc6 / bs #32363f), grey inactive #999999.
+ * Needs toolkit.legacyUserProfileCustomizations.stylesheets = true (see user.js).
+ */
+
+:root {
+  --cde-teal: #4992a7; --cde-teal-ts: #adced7; --cde-teal-bs: #244953; --cde-teal-dark: #3e7c8d;
+  --cde-tan: #c6b2a8;  --cde-tan-ts: #e7deda;  --cde-tan-bs: #6b605b;  --cde-tan-dark: #a8978f;
+  --cde-slate: #686f82; --cde-slate-ts: #babdc6; --cde-slate-bs: #32363f;
+  --cde-grey: #999999;
+
+  --toolbar-bgcolor: var(--cde-tan) !important;
+  --toolbar-color: #000 !important;
+  --toolbar-field-background-color: var(--cde-slate) !important;
+  --toolbar-field-focus-background-color: var(--cde-slate) !important;
+  --toolbar-field-color: #fff !important;
+  --toolbar-field-focus-color: #fff !important;
+  --toolbar-field-border-color: transparent !important;
+  --toolbarbutton-border-radius: 0 !important;
+  --tab-border-radius: 0 !important;
+  --tab-selected-bgcolor: var(--cde-tan) !important;
+  --tab-selected-textcolor: #000 !important;
+  --lwt-accent-color: var(--cde-teal) !important;
+  --lwt-text-color: #fff !important;
+  --arrowpanel-background: var(--cde-tan) !important;
+  --arrowpanel-color: #000 !important;
+  --arrowpanel-border-color: var(--cde-tan-bs) !important;
+  --arrowpanel-border-radius: 0 !important;
+  --panel-background: var(--cde-tan) !important;
+  --panel-color: #000 !important;
+  --panel-border-color: var(--cde-tan-bs) !important;
+  --panel-border-radius: 0 !important;
+  --urlbarView-highlight-background: var(--cde-teal) !important;
+  --urlbarView-highlight-color: #fff !important;
+  --focus-outline-color: #000 !important;
+  --urlbar-border-radius: 0 !important;
+  --urlbar-background-border-radius: 0 !important;
+  --urlbarview-border-radius: 0 !important;
+  --button-border-radius: 0 !important;
+  font-family: "Charis SIL", serif !important;
+}
+
+/* ---- tab strip: teal, grey when the window is inactive (like CDE frames) ---- */
+#navigator-toolbox { background-color: var(--cde-teal) !important; border-bottom: 0 !important; }
+#TabsToolbar { background-color: var(--cde-teal) !important; color: #fff !important;
+  box-shadow: inset 0 2px 0 var(--cde-teal-ts); }
+#navigator-toolbox:-moz-window-inactive,
+#navigator-toolbox:-moz-window-inactive #TabsToolbar { background-color: var(--cde-grey) !important; }
+#navigator-toolbox:-moz-window-inactive #TabsToolbar { box-shadow: inset 0 2px 0 #d2d2d3; }
+
+/* tabs = raised Motif buttons; selected tab is tan and joins the toolbar */
+.tabbrowser-tab { padding-inline: 1px !important; }
+.tab-background {
+  margin-block: 3px 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none !important;
+  background: var(--cde-teal-dark) !important;
+  border: 2px solid !important; border-bottom-width: 0 !important;
+  border-color: var(--cde-teal-ts) var(--cde-teal-bs) transparent var(--cde-teal-ts) !important;
+}
+.tabbrowser-tab:is([selected], [multiselected]) .tab-background {
+  background: var(--cde-tan) !important;
+  border-color: var(--cde-tan-ts) var(--cde-tan-bs) transparent var(--cde-tan-ts) !important;
+}
+.tabbrowser-tab:not([selected]):hover .tab-background { background: var(--cde-teal) !important; }
+.tabbrowser-tab:not([selected]) .tab-label { color: #fff !important; }
+.tabbrowser-tab[selected] .tab-label { color: #000 !important; }
+.tab-close-button { list-style-image: url("icons/close.png") !important; fill: unset !important;
+  border-radius: 0 !important; }
+.tab-close-button:hover { background: var(--cde-tan-ts) !important; }
+
+/* ---- nav bar ---- */
+#nav-bar { background: var(--cde-tan) !important; box-shadow: inset 0 2px 0 var(--cde-tan-ts) !important;
+  border-top: 0 !important; }
+#PersonalToolbar { background: var(--cde-tan) !important; color: #000 !important;
+  border-bottom: 2px solid var(--cde-tan-bs) !important; }
+
+/* toolbar buttons = raised Motif push buttons, sunken when pressed/open */
+#nav-bar .toolbarbutton-1:not(#urlbar-container *) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text),
+#TabsToolbar .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  border-radius: 0 !important;
+  background: var(--cde-tan) !important;
+  border: 2px solid !important;
+  border-color: var(--cde-tan-ts) var(--cde-tan-bs) var(--cde-tan-bs) var(--cde-tan-ts) !important;
+}
+#nav-bar .toolbarbutton-1:not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text) {
+  background: var(--cde-tan-ts) !important;
+}
+#nav-bar .toolbarbutton-1:is(:hover:active, [open], [checked]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text),
+#TabsToolbar .toolbarbutton-1:is(:hover:active, [open]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background: var(--cde-tan-dark) !important;
+  border-color: var(--cde-tan-bs) var(--cde-tan-ts) var(--cde-tan-ts) var(--cde-tan-bs) !important;
+}
+.toolbarbutton-1[disabled] > .toolbarbutton-icon { opacity: .45 !important; }
+
+/* CDE icons (NsCDE icon theme) */
+#back-button                     { list-style-image: url("icons/back.png") !important; }
+#forward-button                  { list-style-image: url("icons/forward.png") !important; }
+#reload-button                   { list-style-image: url("icons/reload.png") !important; }
+#stop-button                     { list-style-image: url("icons/stop.png") !important; }
+#home-button                     { list-style-image: url("icons/home.png") !important; }
+#PanelUI-menu-button             { list-style-image: url("icons/menu.png") !important; }
+#library-button                  { list-style-image: url("icons/library.png") !important; }
+#downloads-button                { list-style-image: url("icons/downloads.png") !important; }
+#downloads-button .toolbarbutton-icon { list-style-image: url("icons/downloads.png") !important; }
+:is(#tabs-newtab-button, #new-tab-button) { list-style-image: url("icons/newtab.png") !important; }
+#star-button                     { list-style-image: url("icons/bookmark.png") !important; fill: unset !important; }
+/* PNG icons: no symbolic recolouring */
+:is(#back-button, #forward-button, #reload-button, #stop-button, #home-button, #PanelUI-menu-button,
+    #library-button, #downloads-button, #tabs-newtab-button, #new-tab-button) .toolbarbutton-icon {
+  -moz-context-properties: none !important; fill: unset !important;
+}
+
+/* ---- URL bar / search: sunken slate field ---- */
+:is(#urlbar-background, .urlbar-background), #searchbar {
+  background-color: var(--cde-slate) !important; border-radius: 0 !important; box-shadow: none !important;
+  border: 2px solid !important; border-color: var(--cde-slate-bs) var(--cde-slate-ts) var(--cde-slate-ts) var(--cde-slate-bs) !important;
+  outline: none !important;
+}
+#urlbar[focused] :is(#urlbar-background, .urlbar-background) { outline: 1px solid #000 !important; outline-offset: -4px !important; }
+#urlbar, #urlbar-input, #searchbar { color: #fff !important; --urlbar-border-radius: 0 !important; --urlbar-background-border-radius: 0 !important; }
+#urlbar-input { font-family: "Charis SIL", serif !important; }
+#urlbar[open] :is(#urlbar-background, .urlbar-background) { background-color: var(--cde-tan) !important; }
+#urlbar[open] #urlbar-input { color: #000 !important; }
+.urlbarView-row:hover > .urlbarView-row-inner { background: var(--cde-tan-ts) !important; }
+#identity-box, #tracking-protection-icon-container, .urlbar-page-action { border-radius: 0 !important; }
+#urlbar :is(image, .urlbar-icon):not(#star-button) { fill: #fff !important; }
+
+/* ---- menus & panels: tan with a raised bevel ---- */
+menupopup, panel { --panel-border-radius: 0 !important; }
+menupopup::part(content), panel::part(content), .panel-arrowcontent {
+  border-radius: 0 !important; background: var(--cde-tan) !important; color: #000 !important;
+  border: 2px solid !important; border-color: var(--cde-tan-ts) var(--cde-tan-bs) var(--cde-tan-bs) var(--cde-tan-ts) !important;
+}
+menu:is([_moz-menuactive], [open]), menuitem[_moz-menuactive] {
+  background: var(--cde-teal) !important; color: #fff !important; border-radius: 0 !important;
+}
+.subviewbutton:hover { background: var(--cde-teal) !important; color: #fff !important; border-radius: 0 !important; }

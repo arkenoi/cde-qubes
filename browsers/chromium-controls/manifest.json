@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "CDE Motif form controls",
+  "version": "1.1",
+  "description": "Motif-style bevelled buttons, fields, checkboxes, diamond radios and scrollbars for plain (unstyled) page controls, Broica palette. Controls with a class or inline style are left to the site.",
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "css": [
+        "motif.css"
+      ],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_start"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "manifest_version": 3,
+  "name": "CDE Broica",
+  "version": "1.1",
+  "description": "CDE/Motif Broica palette, matching the cdetheme GTK theme",
+  "theme": {
+    "colors": {
+      "frame": [
+        73,
+        146,
+        167
+      ],
+      "frame_inactive": [
+        153,
+        153,
+        153
+      ],
+      "frame_incognito": [
+        104,
+        111,
+        130
+      ],
+      "frame_incognito_inactive": [
+        153,
+        153,
+        153
+      ],
+      "background_tab": [
+        62,
+        124,
+        141
+      ],
+      "background_tab_inactive": [
+        130,
+        130,
+        130
+      ],
+      "tab_background_text": [
+        255,
+        255,
+        255
+      ],
+      "tab_background_text_inactive": [
+        255,
+        255,
+        255
+      ],
+      "toolbar": [
+        198,
+        178,
+        168
+      ],
+      "tab_text": [
+        0,
+        0,
+        0
+      ],
+      "toolbar_text": [
+        0,
+        0,
+        0
+      ],
+      "toolbar_button_icon": [
+        0,
+        0,
+        0
+      ],
+      "bookmark_text": [
+        0,
+        0,
+        0
+      ],
+      "omnibox_background": [
+        104,
+        111,
+        130
+      ],
+      "omnibox_text": [
+        255,
+        255,
+        255
+      ],
+      "button_background": [
+        198,
+        178,
+        168
+      ],
+      "ntp_background": [
+        137,
+        152,
+        170
+      ],
+      "ntp_text": [
+        255,
+        255,
+        255
+      ],
+      "ntp_link": [
+        255,
+        255,
+        255
+      ]
+    },
+    "properties": {
+      "ntp_background_alignment": "bottom"
+    },
+    "images": {
+      "theme_frame": "images/frame.png",
+      "theme_frame_inactive": "images/frame_inactive.png",
+      "theme_tab_background": "images/tab_bg.png",
+      "theme_toolbar": "images/toolbar.png"
+    }
+  }
+}

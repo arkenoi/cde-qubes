@@ -1,0 +1,8 @@
+[submodule "dom0/cde"]
+	path = dom0/cde
+	url = https://github.com/arkenoi/cde.git
+	branch = qubes
+[submodule "dom0/qubes-top"]
+	path = dom0/qubes-top
+	url = https://github.com/arkenoi/qubes-top.git
+	branch = cde
