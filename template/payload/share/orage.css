@@ -1,0 +1,92 @@
+/* Orage (Xfce calendar) in the CDE look. Installed by the CDE template installer
+ * (cde-qubes) as /usr/share/cde-qubes/orage.css; the cde-decor GTK module
+ * (template/src/cde-decor-orage.c) adds it in Orage only, only under cdetheme,
+ * above Orage's own Default/orage-4.0/gtk.css (gold "today", red Sunday,
+ * white/grey hour rows, red/blue to-dos), which would otherwise beat the theme.
+ * Scoped to Orage's own widget names; restates every property Orage's file sets.
+ * Colours are cdetheme's palette names (gtk-3.20/colors.css, cdecolors.css), so
+ * they follow the theme's palette. */
+
+/* dynamic tray/panel date icon (160x160 canvas, scaled down by the tray):
+   flat Motif tile with a raised bevel, square corners, Charis SIL, CDE greys.
+   Only Orage built with --enable-x11-tray-icon draws it (not the Fedora and
+   Debian packages); kept for those builds. */
+OrageTrayIcon {
+   background-color: @bg_gen;
+   background-image: none;
+   border-style: solid;
+   border-color: @ts_gen @bs_gen @bs_gen @ts_gen;
+   border-width: 10px;
+   border-radius: 0;
+   font-size: 85px;
+   font-family: "Charis SIL";
+}
+OrageTrayIcon > row-1 {
+   font-family: "Charis SIL";
+   font-weight: bold;
+   font-size: 33%;
+   color: @fg_gen;
+}
+OrageTrayIcon > row-2 {
+   font-family: "Charis SIL";
+   font-weight: bold;
+   font-size: 80%;
+   color: @fg_gen;
+}
+OrageTrayIcon > row-3 {
+   font-family: "Charis SIL";
+   font-weight: bold;
+   font-size: 33%;
+   color: @fg_gen;
+}
+
+/* day/week view (orage-week-window.c) */
+#OrageWeekWindow #today {                 /* header button of today */
+   background-color: @bg_hi;              /* CDE highlight (focus outline colour) */
+   background-image: none;
+   color: @fg_gen;
+   font-weight: bold;
+   border-width: 1px;
+}
+#OrageWeekWindow #sunday {                /* label inside Sunday's header button */
+   color: @bs_color_7;                    /* dark, but not the disabled-text grey */
+   font-weight: bold;
+}
+#OrageWeekWindow #all-day-event {
+   background-color: @sel_gen;
+   background-image: none;
+}
+#OrageWeekWindow label#odd-hours,
+#OrageWeekWindow #odd-hours {
+   background-color: @sel_gen;            /* hour 00 is even: unlike the all-day strip */
+   background-image: none;
+   padding: 4px;
+}
+#OrageWeekWindow #even-hours {
+   background-color: @bg_gen;
+   background-image: none;
+   padding: 4px;
+}
+#OrageWeekWindow #hour-line {             /* column separators: etched Motif line */
+   background-color: @bg_gen;
+   background-image: none;
+   border-style: solid;
+   border-width: 0 1px;
+   border-color: @bs_gen @ts_gen @bs_gen @bs_gen;
+   min-width: 1px;
+}
+#OrageWeekWindow label#hour-line-occupied {
+   background-color: @bs_gen;
+   background-image: none;
+   border-width: 0;
+   min-width: 3px;
+}
+
+/* main window to-do list (orage-window.c) */
+#OrageWindow #todo-completed {            /* overdue */
+   color: @bs_color_7;
+   font-weight: bold;
+}
+#OrageWindow #todo-actual-now {
+   color: @bs_color_6;
+}
