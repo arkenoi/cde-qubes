@@ -41,6 +41,13 @@ qube in each label colour.
 
 ![Qubes drawer](docs/screenshots/qubes-drawer.png) ![Qubes icons](docs/screenshots/icons.png)
 
+**CDE Apps** (right-click a launcher > Choose Application, or a drawer > Add
+Application): the panel's own entries. Web browser, Email client, File manager,
+Terminal and Calendar follow the workspace's favorite qubes: the primary qube's
+app, or for the browser a new disposable when the workspace has no favorites.
+
+![CDE Apps menu](docs/screenshots/cde-apps-menu.png)
+
 **Window frames keep the qubes' label colours** exactly (left: Qubes' own Mofit
 theme, middle: CDE frames as upstream ships them, right: this project).
 
@@ -49,6 +56,12 @@ theme, middle: CDE frames as upstream ships them, right: this project).
 **Wallpapers per workspace**, in the workspace's colour set, with the Qubes logo.
 
 ![Desktop with wallpapers](docs/screenshots/desktop-wallpapers.png)
+
+**Workspace colours follow the favorite qube**: each workspace takes a muted tone
+of its primary favorite qube's label colour (a black label gives slate), and
+workspaces without a favorite are kept apart; buttons and wallpapers agree.
+
+![Workspace colours](docs/screenshots/workspace-colours.png)
 
 **Tray icons** for the Qubes widgets (domains, devices, disk space, updates,
 clipboard), drawn for the panel's 22 px tray; shown at 3x and at actual size.
