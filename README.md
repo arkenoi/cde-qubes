@@ -22,8 +22,9 @@ The dom0 panel is a fork of [netrunner01/cde](https://github.com/netrunner01/cde
 
 ## Status
 
-The dom0 panel runs on Qubes 4.3 dom0. The newer features have been tested only
-in an X sandbox off dom0, with fake qube data; `dom0/README.txt` says which. The
+The dom0 panel has run on a Qubes 4.3 dom0, but the newer features, and the
+security fixes below, have been tested only in an X sandbox off dom0, with fake
+qube data and a fake Qubes GUI daemon; `dom0/README.txt` says which. The
 template installer has been run on real templates, but its latest changes (for
 Whonix) have been tested only in a sandbox.
 
@@ -38,8 +39,6 @@ the fixed code. Two remain only reduced:
   but doesn't freeze.
 - Right after you click a qube's tray icon, the panel can still bring that
   qube's window forward if you've stayed in the window you were using.
-
-None of this has been tested on a real dom0 yet.
 
 ## Repository layout
 

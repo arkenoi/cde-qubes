@@ -5,7 +5,7 @@ parts come from elsewhere and keep their own licences:
 
 | Path | What | Licence |
 |---|---|---|
-| `dom0/cde` (submodule) | CDE panel and theme, fork of [netrunner01/cde](https://github.com/netrunner01/cde); the files added by the fork carry MIT headers | GPL-3.0-or-later |
+| `dom0/cde` (submodule) | CDE panel and theme, fork of [netrunner01/cde](https://github.com/netrunner01/cde); most files added by the fork carry MIT headers, the rest are GPL-3.0-or-later like the panel | GPL-3.0-or-later |
 | `dom0/cde/icon_themes/NsCDE`, `browsers/firefox/chrome/icons` | NsCDE icon theme, [NsCDE/NsCDE](https://github.com/NsCDE/NsCDE) | GPL-3.0 |
 | `dom0/cde/scripts/colors` | colors.py 0.2.2 (PyPI) | MIT |
 | `dom0/qubes-top` (submodule) | [renehoj/qubes-top](https://github.com/renehoj/qubes-top), fork with the changes as commits | no licence file upstream |

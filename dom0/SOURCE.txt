@@ -3,8 +3,9 @@ Commit:    cfda54659870c921b92ba6e9f73312fe6f13d050 (2026-07-09), CDE 1.5.3
 Fork:      cde/ is https://github.com/arkenoi/cde branch "qubes" (upstream, the
            bug-fix branches fix/*, and the changes below as commits);
            qubes-top/ is https://github.com/arkenoi/qubes-top branch "cde".
-Removed:   .git, tests/, legacy_readmes/, pytest.ini, and the theme's source files
-           (*.xcf, gtk-*/go and process.py, Sprites sources, *.orig.png)
+Removed:   .git, tests/, legacy_readmes/, pytest.ini, and the GTK theme's generator
+           sources (gtk-2.0/img and img2 resource*.xcf and SpritesGtk2.py,
+           gtk-*/go and process.py, img/*.orig.png, img2/readme); see build.sh
 Added:     cde/scripts/colors/  = colors.py 0.2.2 from PyPI (MIT, LICENSE.colors.py),
            vendored because Fedora doesn't package it and dom0 has no network.
 Reviewed:  no network code, no compiled binaries, no sudo; writes only under $HOME.
