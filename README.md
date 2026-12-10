@@ -78,6 +78,13 @@ controls), Qt apps, Obsidian, and the Whonix tools' icons.
 ![Obsidian](obsidian/preview.png)
 ![Whonix icons](docs/screenshots/whonix-icons.png)
 
+**Claws Mail** with its CDE icon theme (toolbar, folders, message list), and
+**Orage**, the Xfce calendar, in CDE colours (day view, month and to-dos, event
+list).
+
+![Claws Mail](docs/screenshots/claws-mail.png)
+![Orage](docs/screenshots/orage.png)
+
 ## Status
 
 The dom0 panel has run on a Qubes 4.3 dom0, but the newer features, and the
