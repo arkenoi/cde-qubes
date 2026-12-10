@@ -21,6 +21,63 @@ The dom0 panel is a fork of [netrunner01/cde](https://github.com/netrunner01/cde
 - CDE icons for the Qubes tools and qube classes;
 - a panel that folds into a thin strip.
 
+## Screenshots
+
+Taken in the test sandbox, with made-up qubes (work, personal, vault, ...).
+
+**The Qubes menu** opens from the leftmost panel button as a cascade: sections, each
+qube (● = running) and its apps; an app with open windows lists them (and the
+workspace they are on), so a click brings one forward.
+
+![Qubes menu with running windows](docs/screenshots/qubes-menu-windows.png)
+
+**A workspace's window switcher** (click the current workspace's button): a preview
+in the qubes' label colours and one button per window.
+
+![Window switcher](docs/screenshots/window-switcher.png)
+
+**The Qubes drawer and icons**: CDE icons for the Qubes tools and for each class of
+qube in each label colour.
+
+![Qubes drawer](docs/screenshots/qubes-drawer.png) ![Qubes icons](docs/screenshots/icons.png)
+
+**Window frames keep the qubes' label colours** exactly (left: Qubes' own Mofit
+theme, middle: CDE frames as upstream ships them, right: this project).
+
+![Window frames in label colours](docs/screenshots/window-frames-labels.png)
+
+**Wallpapers per workspace**, in the workspace's colour set, with the Qubes logo.
+
+![Desktop with wallpapers](docs/screenshots/desktop-wallpapers.png)
+
+**Tray icons** for the Qubes widgets (domains, devices, disk space, updates,
+clipboard), drawn for the panel's 22 px tray; shown at 3x and at actual size.
+
+![Tray icons](docs/screenshots/tray-icons.png)
+
+**CPU meter** (xentop; click for Qubes Top), in three styles: graph, dial, LEDs.
+
+![CPU meter](docs/screenshots/cpu-meter.png)
+
+**Keyboard layout flag** and its menu; **the panel folded into a strip** with the
+tray and flag.
+
+![Keyboard flag](docs/screenshots/keyboard-flag.png)
+![Panel strip](docs/screenshots/panel-strip.png)
+
+**Qubes' own tools** (Global Config, Updater, ...) in CDE colours.
+
+![Qubes tools](docs/screenshots/qubes-tools.png)
+
+**In the templates**: Firefox and Chromium (browser chrome and unstyled page
+controls), Qt apps, Obsidian, and the Whonix tools' icons.
+
+![Firefox](docs/screenshots/firefox.png)
+![Chromium](docs/screenshots/chromium.png)
+![Qt apps](docs/screenshots/qt-apps.png)
+![Obsidian](obsidian/preview.png)
+![Whonix icons](docs/screenshots/whonix-icons.png)
+
 ## Status
 
 The dom0 panel has run on a Qubes 4.3 dom0, but the newer features, and the
