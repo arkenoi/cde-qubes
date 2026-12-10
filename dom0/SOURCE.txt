@@ -150,6 +150,9 @@ Added:     Choose Application > CDE Apps (QubesMenu.cde_apps_menu): the panel's 
            mimetypes/x-office-calendar.png (GPL-3.0). Email client: role 'mail' (Email
            category), cdemotif-mail.desktop (Exec=true, NoDisplay, upstream's cdemotif-mail
            icon); dom0 has none, so without favorites it starts nothing (NO_DOM0_ROLES).
+           Drawers: Add Application (drawer edge and entry menus, Drawer.addAppMenu) offers
+           the same chooser; a CDE Apps entry in a drawer (Favorites.cde_role) starts what
+           its button would (DrawerEntry1.runRoleEntry, fail closed), tooltip from role_hint.
 Changed:   JosQPainter.draw_crisp (used by JosQPainter/Drawer drawPixmapCenter/Left): pixel-art
            icons drawn at their native size or a whole multiple when the target is within 8%
            of one (an icon can overflow its box by up to 8%), else doubled up to the next

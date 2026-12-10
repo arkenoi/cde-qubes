@@ -65,7 +65,9 @@ Drawer tooltips show each entry's description (its command only if it has none).
 App items in those Qubes menus work like drawer entries: drag one onto a drawer or a
 panel button (the open menus get out of the way while dragging, so a button under
 them can be reached), or right-click it for Run / Copy / Add to Drawer. Drawer entries have
-Copy and Paste on their right-click menu (Paste adds the copied app to that drawer).
+Copy and Paste on their right-click menu (Paste adds the copied app to that drawer), and
+they and the drawer's edge have Add Application (the same folders as a button's Choose
+Application, CDE Apps first).
 Drop an app anywhere on an open drawer to add it. CDE's "Install Icon" (opens the app
 finder and keeps the drawer open, to drag apps in) is off by default: right-click a
 drawer entry, the drawer's edge or its panel arrow for Add / Remove Install Icon (saved
@@ -127,7 +129,9 @@ browser entry has no app of its own (dom0 has no browser): it always starts the
 favorite qube's browser or the disposable one, else nothing. The Email client has
 none either, and no disposable (it needs its account): without favorites it starts
 nothing and says so. Without favorites the Terminal runs xfce4-terminal in dom0 and
-the File manager its own command (thunar).
+the File manager its own command (thunar). Added to a drawer (Add Application > CDE
+Apps), these entries do the same as the button: a drawer can hold the Web browser or
+the Email client, and the entry's tooltip says which qube it starts on this workspace.
 The app is the same one as the button's own if the qube has it, else Qubes'
 "Open File Manager" / "Run Terminal" (in every Qubes template), else an app of the
 kind (Categories), those in the qube's menu first - from the app lists Qubes keeps
