@@ -13,7 +13,8 @@ The dom0 panel is a fork of [netrunner01/cde](https://github.com/netrunner01/cde
   app's icon brings its window forward;
 - a workspace hover preview and a window list per workspace;
 - favorite qubes per workspace, which the file manager, terminal, browser and
-  calendar buttons follow;
+  calendar buttons follow; without favorites the browser button opens a new
+  disposable of the default disposable template;
 - a CPU meter (xentop) that opens Qubes Top;
 - per-workspace wallpapers with the Qubes logo;
 - dom0 window frames in the palette's colours;

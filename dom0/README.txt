@@ -109,8 +109,12 @@ the primary qube's app instead of their own; such a button carries a corner in
 the qube's label colour and names the qube in its tooltip. The qube is the one of
 the workspace shown when you click. Their drawers list the app of every favorite
 qube, primary first and starred, above their own entries (the same entry twice is
-shown once); these entries are not saved into the drawer. A workspace without
-favorites keeps the buttons as they were. If the primary qube has no app for a
+shown once); these entries are not saved into the drawer. On a workspace without
+favorites the web browser button (and the top of its drawer) starts the browser
+in a new disposable of the default disposable template (dom0's default_dispvm,
+which defaults to qubes-prefs default_dispvm), marked in its label colour; a
+browser launcher you pinned to a qube's own app keeps it, and the other buttons
+keep their own apps there. If the primary qube has no app for a
 button, that button starts nothing on that workspace and says so (it never falls
 back to its own app, which could be dom0's or another qube's). Label colours,
 templates and disposable settings are re-read every minute. Launchers pinned to
