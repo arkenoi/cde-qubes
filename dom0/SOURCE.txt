@@ -157,3 +157,10 @@ Changed:   JosQPainter.draw_crisp (used by JosQPainter/Drawer drawPixmapCenter/L
            icons drawn at their native size or a whole multiple when the target is within 8%
            of one (an icon can overflow its box by up to 8%), else doubled up to the next
            multiple and smooth-scaled down ("sharp bilinear"); cached.
+Added:     scripts/WorkspaceColors.py: each workspace's colours = its colour set toned toward its
+           primary favorite qube's label (Oklab: the label's hue, muted, at the set's own
+           lightness; black/gray labels: greyer), and alike workspaces without a favorite
+           turned apart; shades by MotifColors' CDE rules. Workspace buttons, wallpapers,
+           preview/window list headers use it; cdepanel.updateWorkspaceColours redraws them
+           (wallpapers only, not the whole theme) when favorites or labels change; labels
+           remembered in opts.workspacelabelcache. Options workspacetint, workspacespread.

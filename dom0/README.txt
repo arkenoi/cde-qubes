@@ -101,6 +101,14 @@ rectangle in the preview can be clicked too (scripts/WindowList.py).
 Right-click a workspace button to rename the workspace (xfwm4's workspace names
 follow), pick its colour set (the button and its wallpaper take it), its wallpaper,
 or tick its "Favorite qubes" (scripts/WorkspaceMenu.py, Favorites.py).
+A workspace with a primary favorite qube takes that qube's label colour as a muted
+tone of its colour set: the label's hue, the colour set's lightness (so text stays
+readable), much less colourful than the label itself; a black or gray label makes it a
+slate version instead. Workspaces without a favorite whose colours are alike (the
+default gives workspaces 5 and up the same colour set) are turned apart a little round
+the colour wheel. Panel config: workspacetint (0.25; 0 = off), workspacespread
+(True). The label colours are remembered, so the workspaces start in their colours
+before qubesd answers (scripts/WorkspaceColors.py).
 
 Favorite qubes: each workspace can have a list of favorite qubes, kept in the
 order you tick them. The first is the workspace's primary qube: starred and bold
