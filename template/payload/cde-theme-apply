@@ -14,8 +14,8 @@
 #   cde-theme-apply --obsidian [VAULT_DIR...]
 #                                CDE Motif theme for Obsidian vaults (default:
 #                                every vault Obsidian knows about in this qube)
-#   cde-theme-apply --claws      CDE icon theme for Claws Mail (close Claws first:
-#                                it rewrites its settings when it exits)
+#   cde-theme-apply --claws      CDE icon theme and matching fonts for Claws Mail
+#                                (close Claws first: it rewrites its settings on exit)
 #   cde-theme-apply --revert     undo the per-user settings (not browsers/Obsidian/Claws)
 #   cde-theme-apply --revert-firefox [PROFILE_DIR]
 #   cde-theme-apply --revert-obsidian [VAULT_DIR...]
@@ -143,41 +143,67 @@ EOF
     fi
     mkdir -p "$STATE"
     exec python3 - "$1" "$HOME/.claws-mail/clawsrc" "$STATE/claws-theme.before" <<'PYEOF'
-# clawsrc [Common] pixmap_theme_path: the theme directory, exactly as Claws lists it
-import os, sys
+# clawsrc [Common]: the icon theme, exactly as Claws lists it, and fonts that match the
+# GTK theme (Charis SIL 13px = 10pt): Claws draws its folder list, message list and
+# message text in its own fonts ("Sans 9" / "Monospace 9"), which next to the theme's
+# Charis menus and toolbars gives two faces at two sizes in one window
+import json, os, sys
 mode, rc, before = sys.argv[1:]
-THEME, KEY = '/usr/share/claws-mail/themes/CDE', 'pixmap_theme_path'
+THEME = '/usr/share/claws-mail/themes/CDE'
+SET = {'pixmap_theme_path': THEME,
+       'normal_font_gtk2': 'Charis SIL 10', 'bold_font_gtk2': 'Charis SIL Bold 10',
+       'small_font_gtk2': 'Charis SIL 9', 'derive_from_normal_font': '1',
+       'message_font_gtk2': 'Monospace 10'}
 lines = open(rc, encoding='utf-8').read().split('\n') if os.path.isfile(rc) else []
 try:
     start = lines.index('[Common]') + 1
 except ValueError:
     lines[:0] = ['[Common]']; start = 1
-end = next((i for i in range(start, len(lines)) if lines[i].startswith('[')), len(lines))
-at = next((i for i in range(start, end) if lines[i].startswith(KEY + '=')), None)
-old = lines[at].split('=', 1)[1] if at is not None else None
-def put(value):
-    if at is None: lines.insert(start, KEY + '=' + value)
-    else: lines[at] = KEY + '=' + value
+def section_end():
+    return next((i for i in range(start, len(lines)) if lines[i].startswith('[')), len(lines))
+def get(key):
+    for i in range(start, section_end()):
+        if lines[i].startswith(key + '='):
+            return lines[i].split('=', 1)[1]
+    return None
+def put(key, value):
+    for i in range(start, section_end()):
+        if lines[i].startswith(key + '='):
+            if value is None: del lines[i]
+            else: lines[i] = key + '=' + value
+            return
+    if value is not None: lines.insert(start, key + '=' + value)
+def write():
     os.makedirs(os.path.dirname(rc), exist_ok=True)
     tmp = rc + '.cde-tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write('\n'.join(lines) + ('' if lines and lines[-1] == '' else '\n'))
     if os.path.exists(rc): os.chmod(tmp, os.stat(rc).st_mode & 0o7777)
     os.replace(tmp, rc)
+def load_before():
+    raw = open(before).read()
+    try:
+        return json.loads(raw)
+    except ValueError:      # saved by an older version: the theme path only
+        return {'pixmap_theme_path': raw.strip() or None}
 if mode == '--claws':
     if not os.path.isdir(THEME):
         sys.exit(THEME + ' is missing: run the CDE template installer in the template first')
     if not os.path.exists(before):
-        with open(before, 'w') as f: f.write(old if old is not None else '')
-    put(THEME)
-    print('Claws Mail will use the CDE icons from its next start (Preferences > Display > Themes).')
+        with open(before, 'w') as f: json.dump({k: get(k) for k in SET}, f)
+    for k, v in SET.items(): put(k, v)
+    write()
+    print('Claws Mail will use the CDE icons and fonts from its next start.')
 else:
     if not os.path.exists(before):
         print('nothing to revert'); sys.exit(0)
-    prev = open(before).read().strip()
-    put(prev or 'INTERNAL_DEFAULT')
+    prev = load_before()
+    for k in SET:
+        if k in prev: put(k, prev[k])
+    if get('pixmap_theme_path') is None: put('pixmap_theme_path', 'INTERNAL_DEFAULT')
+    write()
     os.remove(before)
-    print('Claws Mail icon theme set back to ' + (prev or "Claws' own") + '.')
+    print('Claws Mail icons and fonts set back to what they were.')
 PYEOF
     ;;
 --obsidian|--revert-obsidian)

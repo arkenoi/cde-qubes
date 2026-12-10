@@ -49,8 +49,7 @@ home directory), run once:   cde-theme-apply
 Browsers, per qube:          cde-theme-apply --firefox     (close Firefox first)
                              cde-theme-apply --chromium    (prints the 2 steps to load it)
 Obsidian, per qube:          cde-theme-apply --obsidian    (all vaults it knows; or name vault dirs)
-Claws Mail, per qube:        cde-theme-apply --claws       (close Claws first; or pick "CDE" in
-                                                            Preferences > Display > Themes)
+Claws Mail, per qube:        cde-theme-apply --claws       (CDE icons and fonts; close Claws first)
 Undo per qube:               cde-theme-apply --revert / --revert-firefox / --revert-obsidian /
                              --revert-claws
 
@@ -85,7 +84,11 @@ Notes
   the exact sizes Claws draws them (it never scales them); the attachment paperclip and
   the About box's check boxes stay Claws' own. Claws finds themes only in
   /usr/share/claws-mail/themes and ~/.claws-mail/themes, and rewrites its settings when it
-  exits, hence "close Claws first".
+  exits, hence "close Claws first". Claws also draws its folder list, message list and
+  message text in fonts of its own ("Sans 9", "Monospace 9"), which beside the theme's
+  Charis SIL menus give two faces at two sizes; --claws sets them to Charis SIL 10 (the
+  theme's 13px) and Monospace 10 for message text. The icons alone can also be picked in
+  Preferences > Display > Themes.
 - Not restyled on Whonix: Tor Browser itself (restyling it changes how pages
   render and makes you stand out; the helper doesn't touch it either), "Tor
   Data" (it uses Oxygen's folder icon), and in the Qubes menu the icons of
