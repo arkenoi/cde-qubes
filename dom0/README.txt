@@ -103,8 +103,8 @@ or tick its "Favorite qubes" (scripts/WorkspaceMenu.py, Favorites.py).
 Favorite qubes: each workspace can have a list of favorite qubes, kept in the
 order you tick them. The first is the workspace's primary qube: starred and bold
 in the dialog ("Make primary" moves another one to the front), named in the
-workspace menu. On that workspace the panel's file manager, terminal, web browser
-and calendar buttons (the calendar is the date button) start
+workspace menu. On that workspace the panel's file manager, terminal, web browser,
+email client and calendar buttons (the calendar is the date button) start
 the primary qube's app instead of their own; such a button carries a corner in
 the qube's label colour and names the qube in its tooltip. The qube is the one of
 the workspace shown when you click. Their drawers list the app of every favorite
@@ -119,13 +119,15 @@ button, that button starts nothing on that workspace and says so (it never falls
 back to its own app, which could be dom0's or another qube's). Label colours,
 templates and disposable settings are re-read every minute. Launchers pinned to
 one qube's app are left alone.
-Any launcher can be made one of these four buttons: Choose Application > CDE Apps
-lists them first (Web browser, File manager, Terminal, Calendar), then the panel's
+Any launcher can be made one of these five buttons: Choose Application > CDE Apps
+lists them first (Web browser, Email client, File manager, Terminal, Calendar), then the panel's
 other own entries (Help, Settings, Appfinder, Printer, the Qubes button and Qubes
 menus, Qubes Top). Such a button keeps its kind whatever drawer it has. The Web
 browser entry has no app of its own (dom0 has no browser): it always starts the
-favorite qube's browser or the disposable one, else nothing. Without favorites the
-Terminal runs xfce4-terminal in dom0 and the File manager its own command (thunar).
+favorite qube's browser or the disposable one, else nothing. The Email client has
+none either, and no disposable (it needs its account): without favorites it starts
+nothing and says so. Without favorites the Terminal runs xfce4-terminal in dom0 and
+the File manager its own command (thunar).
 The app is the same one as the button's own if the qube has it, else Qubes'
 "Open File Manager" / "Run Terminal" (in every Qubes template), else an app of the
 kind (Categories), those in the qube's menu first - from the app lists Qubes keeps
