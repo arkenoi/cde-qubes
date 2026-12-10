@@ -153,8 +153,8 @@ the bundled NsCDE icon theme, GPL-3.0). A qube's terminal keeps its own icon.
 Qubes' own windows keep their icons: these are new names, no system icon is replaced.
 The one exception is the Qubes widgets' tray icons (domains, devices, disk space and
 its warning, updates and its red warning, clipboard): the widgets ask the icon theme
-for their icon by name, so CDE versions (22x22, drawn for the tray; also 24, 48 and
-SVG) are installed under those names in ~/.local/share/icons/hicolor, which GTK
+for their icon by name, so CDE versions (22x22 pixel art drawn for the tray, without
+the drop shadow of the larger CDE icons; also 24, 48 and SVG) are installed under those names in ~/.local/share/icons/hicolor, which GTK
 searches first (icons/tray, generator tools/cde-tray-icons.py). The installer
 restarts running widgets so they pick them up; uninstall removes exactly these files.
 A qube's own tray icons are never replaced.
@@ -226,8 +226,10 @@ from qubes) sit in a sunken box left of the workspace switcher, as many rows as
 the panel height allows, one more column per icon, on the panel colour. Qube
 tray icons arrive on the white holder the Qubes agent gives them; the panel hides
 the real icon window (X Composite, it still gets the clicks) and draws the icon
-without any white (background, anti-aliased fringe and white fill inside icons; the
-white is un-blended, so edges stay smooth). Without Composite it
+without the white: pure white (the holder, and holes or white fill inside the icon)
+becomes transparent and every other pixel is un-blended from white, so lines keep an
+even label colour and edges stay smooth; light areas deep inside an icon keep most of
+their opacity, so a light body doesn't turn see-through. Without Composite it
 falls back to a white well. dom0 icons (GTK, Qt) are drawn with real transparency
 (the tray offers them a 32-bit visual), so an icon's own white and light grey stay.
 Grey icons that would vanish into the panel colour (the stock Qubes widget icons

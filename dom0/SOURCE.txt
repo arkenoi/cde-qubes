@@ -83,10 +83,12 @@ Added:     icons/tray: CDE tray icons for the Qubes widgets under their own icon
            qui-red-warn, qui-clipboard), 22x22 pixel art + 24/48/SVG, generator
            tools/cde-tray-icons.py; install-dom0.sh 4g installs them to the user hicolor
            theme (list in $STATE/tray-icons.list, replaced files saved), uninstall
-           removes them. The widgets have no other use for these names.
+           removes them. No drop shadow: at 22px on the panel colour it reads as a halo. The widgets have no other use for these names.
 Changed:   SysTray: with Composite the tray advertises a 32-bit visual, so GTK/Qt icons
-           draw with real alpha and are captured as is (from_argb); 24-bit icons (qube
-           icons from guid) keep the white key. Icons are redirected before mapping.
+           draw with real alpha and are captured as is (from_argb); qube icons (24-bit,
+           on the Qubes agent's white holder, tinted by guid) are taken off the holder by
+           unholder: pure white transparent, the rest un-blended from white, light pixels
+           more than 2 px inside at least 75% opaque. Icons are redirected before mapping.
            fix_contrast leaves icons drawn in both light and dark alone.
            A failed capture is retried; each new icon is asked to repaint (Expose) once
            it is mapped, so a capture racing its first paint is corrected.

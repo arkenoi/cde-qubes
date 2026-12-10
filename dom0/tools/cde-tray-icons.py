@@ -1,6 +1,7 @@
 """CDE-style 22x22 tray icons for the Qubes widgets (qui-*), drawn pixel by pixel in the
 CDE icon palette like the 48x48 set (cdeicons.py): lit from the top left, black outline,
-soft drop shadow down-left, no anti-aliasing. 22x22 is the CDE panel tray's icon size.
+no anti-aliasing. Unlike the 48x48 set they have no drop shadow: at this size, on the
+panel colour, a soft shadow reads as a halo. 22x22 is the CDE panel tray's icon size.
 
 They replace the widgets' own icons by name (the widgets ask GTK's icon theme for
 'qui-domains-scalable', 'qubes-devices', ...), so the names are the upstream ones.
@@ -32,45 +33,32 @@ class Tiny:
         self.n = size
         self.im = Image.new('RGBA', (size, size), (0, 0, 0, 0))
         self.d = ImageDraw.Draw(self.im)
-        self.mask = Image.new('L', (size, size), 0)
-        self.md = ImageDraw.Draw(self.mask)
 
     def poly(self, pts, fill, outline='black'):
         self.d.polygon(pts, fill=hexrgb(fill), outline=hexrgb(outline) if outline else None)
-        self.md.polygon(pts, fill=255, outline=255)
 
     def rect(self, x0, y0, x1, y1, fill, outline='black'):
         self.d.rectangle((x0, y0, x1, y1), fill=hexrgb(fill), outline=hexrgb(outline) if outline else None)
-        self.md.rectangle((x0, y0, x1, y1), fill=255)
 
-    def line(self, pts, col, shadow=True):
+    def line(self, pts, col):
         self.d.line(pts, fill=hexrgb(col), width=1)
-        if shadow:
-            self.md.line(pts, fill=255, width=1)
 
-    def px(self, x, y, col, shadow=False):
+    def px(self, x, y, col):
         self.d.point((x, y), fill=hexrgb(col))
-        if shadow:
-            self.md.point((x, y), fill=255)
 
-    def pts(self, pts, col, shadow=False):
+    def pts(self, pts, col):
         for x, y in pts:
-            self.px(x, y, col, shadow)
+            self.px(x, y, col)
 
     def bevel(self, x0, y0, x1, y1, face='g2', light='white', dark='g5', outline='black'):
         self.rect(x0, y0, x1, y1, face, outline)
-        self.line((x0 + 1, y0 + 1, x1 - 1, y0 + 1), light, False)
-        self.line((x0 + 1, y0 + 1, x0 + 1, y1 - 1), light, False)
-        self.line((x0 + 1, y1 - 1, x1 - 1, y1 - 1), dark, False)
-        self.line((x1 - 1, y0 + 1, x1 - 1, y1 - 1), dark, False)
+        self.line((x0 + 1, y0 + 1, x1 - 1, y0 + 1), light)
+        self.line((x0 + 1, y0 + 1, x0 + 1, y1 - 1), light)
+        self.line((x0 + 1, y1 - 1, x1 - 1, y1 - 1), dark)
+        self.line((x1 - 1, y0 + 1, x1 - 1, y1 - 1), dark)
 
-    def finish(self, dx=-2, dy=2, alpha=84):
-        n = self.n
-        shifted = Image.new('L', (n, n), 0)
-        shifted.paste(self.mask.point(lambda v: alpha if v else 0), (dx, dy))
-        sh = Image.new('RGBA', (n, n), (0, 0, 0, 255))
-        sh.putalpha(shifted)
-        return Image.alpha_composite(sh, self.im)
+    def finish(self):
+        return self.im
 
 
 def cube(t, cx, top, s, top_c='g1', left_c='g2', right_c='g5'):
@@ -80,8 +68,8 @@ def cube(t, cx, top, s, top_c='g1', left_c='g2', right_c='g5'):
     t.poly([T, R, C, L], top_c)
     t.poly([L, C, B, L2], left_c)
     t.poly([C, R, R2, B], right_c)
-    t.line((L[0] + 1, L[1], T[0] - 1, T[1] + 1), 'white', False)       # lit edges
-    t.line((L[0] + 1, L[1] + 1, L2[0] + 1, L2[1] - 1), 'white', False)
+    t.line((L[0] + 1, L[1], T[0] - 1, T[1] + 1), 'white')              # lit edges
+    t.line((L[0] + 1, L[1] + 1, L2[0] + 1, L2[1] - 1), 'white')
     return dict(T=T, L=L, R=R, C=C, L2=L2, R2=R2, B=B)
 
 
@@ -98,11 +86,11 @@ def devices():
     """Devices: a USB plug, metal tip up, grey grip, cable down."""
     t = Tiny()
     t.rect(10, 15, 13, 21, 'g6')                         # cable
-    t.line((11, 16, 11, 21), 'g4', False)
+    t.line((11, 16, 11, 21), 'g4')
     t.bevel(7, 8, 16, 16, 'g3', 'g1', 'g6')              # grip
     for y in (11, 13):
-        t.line((10, y, 13, y), 'g5', False)
-        t.line((10, y + 1, 13, y + 1), 'g1', False)
+        t.line((10, y, 13, y), 'g5')
+        t.line((10, y + 1, 13, y + 1), 'g1')
     t.bevel(8, 1, 15, 8, 'g1', 'white', 'g4')            # metal tip
     t.rect(10, 3, 11, 4, 'black', None)
     t.rect(13, 3, 13, 4, 'black', None)
@@ -118,8 +106,8 @@ def _drive(t, x0, y0, x1, y1):
     t.poly([(x1, y0), (x1, y1 - d), (x1 - d, y1), (x1 - d, y0 + d)], 'g6')          # side
     t.bevel(x0, y0 + d, x1 - d, y1, 'g2', 'white', 'g5')                             # front
     sy = (y0 + d + y1) // 2
-    t.line((x0 + 3, sy, x1 - d - 7, sy), 'g7', False)                               # slot
-    t.line((x0 + 3, sy + 1, x1 - d - 7, sy + 1), 'white', False)
+    t.line((x0 + 3, sy, x1 - d - 7, sy), 'g7')                                      # slot
+    t.line((x0 + 3, sy + 1, x1 - d - 7, sy + 1), 'white')
     t.rect(x1 - d - 5, sy, x1 - d - 3, sy + 1, 'lime', None)                         # light
     t.px(x1 - d - 5, sy, '#aaffaa')
 
@@ -188,7 +176,6 @@ def updates():
         return (x, y) not in ring or math.hypot(x - c, y - c) > (r0 + r1) / 2
 
     for (x, y) in shape:
-        t.mask.putpixel((x, y), 255)
         if is_edge(x, y):
             col = 'black'
         else:               # CDE bevel: light under the outline above/left, dark below/right
@@ -208,10 +195,10 @@ def clipboard():
     t.bevel(3, 3, 18, 21, 'g4', 'g2', 'g6')              # board
     t.rect(5, 6, 16, 19, 'white', 'g7')                  # sheet
     for y in (10, 12, 14, 16):
-        t.line((7, y, 14 if y != 16 else 11, y), 'g4', False)
+        t.line((7, y, 14 if y != 16 else 11, y), 'g4')
     t.bevel(7, 1, 14, 6, 'g1', 'white', 'g5')            # clip
     t.rect(9, 2, 12, 3, 'g5', 'black')
-    t.line((10, 2, 11, 2), 'g7', False)
+    t.line((10, 2, 11, 2), 'g7')
     return t.finish()
 
 
