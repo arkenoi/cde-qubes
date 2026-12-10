@@ -9,6 +9,7 @@ STATE=$R/var/lib/cde-qubes
 BK=$STATE/backup
 SHARE=$R/usr/share/cde-qubes
 FONTDIR=$R/usr/share/fonts/cde-charis-sil
+CLAWS=$R/usr/share/claws-mail/themes
 XFCONF=$R/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
 DEFAULTS="$R/etc/gtk-3.0/settings.ini $R/etc/gtk-4.0/settings.ini $R/etc/gtk-2.0/gtkrc $XFCONF"
 
@@ -160,6 +161,10 @@ install)
     cp -r "$P/icons/NsCDE" $R/usr/share/icons/NsCDE
     cp -r "$P/fonts/charis-sil" "$FONTDIR"
     cp -r "$P/share/." "$SHARE/"
+    # Claws Mail lists pixmap themes only from /usr/share/claws-mail/themes and the user's
+    # ~/.claws-mail/themes; the user picks it there or with cde-theme-apply --claws
+    rm -rf "$CLAWS/CDE"; mkdir -p "$CLAWS"
+    mv "$SHARE/claws-mail-themes/CDE" "$CLAWS/CDE"; rmdir "$SHARE/claws-mail-themes"
     # files under /usr/local are per-qube in Qubes (not inherited), so use /usr
     rm -rf $R/usr/local/bin/cde-theme-apply $R/usr/local/lib/cde-qubes   # left by earlier versions
     install -m 0755 "$P/cde-theme-apply" $R/usr/bin/cde-theme-apply
@@ -240,7 +245,7 @@ else
 fi
 GEN
     chmod 0755 $R/usr/lib/systemd/user-environment-generators/90-cde-qt
-    chmod -R u=rwX,go=rX $R/usr/share/themes/cdetheme $R/usr/share/icons/NsCDE "$FONTDIR" "$SHARE"
+    chmod -R u=rwX,go=rX $R/usr/share/themes/cdetheme $R/usr/share/icons/NsCDE "$FONTDIR" "$SHARE" "$CLAWS/CDE"
     chmod 0755 "$SHARE/firefox/install.sh"
     set_defaults
     swap_icons
@@ -249,6 +254,7 @@ GEN
     ;;
 uninstall)
     rm -rf $R/usr/share/themes/cdetheme $R/usr/share/icons/NsCDE "$FONTDIR" "$SHARE" $R/usr/bin/cde-theme-apply $R/usr/lib/cde-qubes $R/usr/local/bin/cde-theme-apply $R/usr/local/lib/cde-qubes $R/etc/profile.d/cde-qt.sh $R/etc/zprofile.d/90_cde-qt.zsh $R/etc/X11/Xsession.d/90_cde-qt $R/usr/lib/systemd/user-environment-generators/90-cde-qt
+    rm -rf "$CLAWS/CDE"; rmdir "$CLAWS" $R/usr/share/claws-mail 2>/dev/null || true   # only if now empty
     restore_icons
     restore_defaults
     rmdir "$STATE" 2>/dev/null || true

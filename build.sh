@@ -59,6 +59,7 @@ cp -p template/payload/setup.sh template/payload/cde-theme-apply "$p/"
 cp -Rp template/payload/whonix "$p/"
 cp -p template/payload/share/qt-palette.json "$p/share/"
 cp -Rp template/payload/share/xdg "$p/share/"
+cp -Rp template/payload/share/claws-mail-themes "$p/share/"
 # the GTK theme and the NsCDE icons as the dom0 panel ships them
 # shellcheck disable=SC2086
 git -C dom0/cde archive --format=tar HEAD gtk-2.0 gtk-3.0 gtk-3.16 gtk-3.20 gtk-4.0 img img2 index.theme |
@@ -71,7 +72,8 @@ cp -Rp browsers/firefox/chrome browsers/firefox/user.js browsers/firefox/install
 cp -Rp browsers/chromium-theme/manifest.json browsers/chromium-theme/images "$p/share/chromium-theme/"
 cp -p browsers/chromium-controls/manifest.json browsers/chromium-controls/motif.css "$p/share/chromium-controls/"
 cp -p obsidian/manifest.json obsidian/theme.css "$p/share/obsidian/CDE Motif/"
-cp -p src/cde-decor/cde-decor.c template/src/make_kdeglobals.py template/src/whonix_icons.py "$t/src/"
+cp -p src/cde-decor/cde-decor.c template/src/make_kdeglobals.py template/src/whonix_icons.py \
+    template/src/claws_theme.py "$t/src/"
 git -C dom0/cde show HEAD:scripts/QtPalette.py > "$t/src/QtPalette.py"
 
 for name in cde-qubes43-dom0 cde-qubes43-template; do
