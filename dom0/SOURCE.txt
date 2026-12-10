@@ -140,3 +140,11 @@ Changed:   Drawer.py: no Install Icon in every drawer; it is a normal, saved dra
            is NoDisplay. PopupKeys: a bare-Super binding of our own menu only closes it;
            a swallowed key is dropped when its menu closes another way; XF86 names
            resolved in python-xlib's spelling; CDE_POPUPKEYS_DEBUG=1 traces keys.
+Added:     Choose Application > CDE Apps (QubesMenu.cde_apps_menu): the panel's own dom0
+           entries (~/.local/share/applications/cdemotif-*), first the four that follow
+           favorite qubes; Favorites.CDE_ROLE_ENTRY gives a launcher with one of them its
+           role whatever its drawer. New CdePanel/applications/cdemotif-web-browser.desktop
+           (Exec=true: the button always redirects) and cdemotif-terminal.desktop
+           (xfce4-terminal), both NoDisplay; CdePanel/xpm/cdemotif-web-browser.png and
+           cdemotif-calendar.png = NsCDE 48x48 apps/web-browser.png and
+           mimetypes/x-office-calendar.png (GPL-3.0).

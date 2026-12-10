@@ -70,8 +70,8 @@ Drop an app anywhere on an open drawer to add it. CDE's "Install Icon" (opens th
 finder and keeps the drawer open, to drag apps in) is off by default: right-click a
 drawer entry, the drawer's edge or its panel arrow for Add / Remove Install Icon (saved
 per drawer). An empty drawer shows it until something is added.
-Right-click a panel button for its own items: Choose Application (pick its app from the
-Qubes menus: Apps / Templates / Service qubes / System tools), New (an empty button
+Right-click a panel button for its own items: Choose Application (pick its app from
+CDE Apps or the Qubes menus: Apps / Templates / Service qubes / System tools), New (an empty button
 after it), Move, Show empty, Delete button; a drawer arrow for its drawer items; a
 workspace button for its workspace. Restart and Quit are on the panel itself: its
 handles, edges and the left handle's panel menu. Button changes are saved automatically.
@@ -119,6 +119,13 @@ button, that button starts nothing on that workspace and says so (it never falls
 back to its own app, which could be dom0's or another qube's). Label colours,
 templates and disposable settings are re-read every minute. Launchers pinned to
 one qube's app are left alone.
+Any launcher can be made one of these four buttons: Choose Application > CDE Apps
+lists them first (Web browser, File manager, Terminal, Calendar), then the panel's
+other own entries (Help, Settings, Appfinder, Printer, the Qubes button and Qubes
+menus, Qubes Top). Such a button keeps its kind whatever drawer it has. The Web
+browser entry has no app of its own (dom0 has no browser): it always starts the
+favorite qube's browser or the disposable one, else nothing. Without favorites the
+Terminal runs xfce4-terminal in dom0 and the File manager its own command (thunar).
 The app is the same one as the button's own if the qube has it, else Qubes'
 "Open File Manager" / "Run Terminal" (in every Qubes template), else an app of the
 kind (Categories), those in the qube's menu first - from the app lists Qubes keeps
