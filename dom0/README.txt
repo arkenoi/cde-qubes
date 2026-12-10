@@ -110,8 +110,11 @@ the qube's label colour and names the qube in its tooltip. The qube is the one o
 the workspace shown when you click. Their drawers list the app of every favorite
 qube, primary first and starred, above their own entries (the same entry twice is
 shown once); these entries are not saved into the drawer. A workspace without
-favorites, or a primary qube without an app for a button, keeps the button as it
-was. Launchers pinned to one qube's app are left alone.
+favorites keeps the buttons as they were. If the primary qube has no app for a
+button, that button starts nothing on that workspace and says so (it never falls
+back to its own app, which could be dom0's or another qube's). Label colours,
+templates and disposable settings are re-read every minute. Launchers pinned to
+one qube's app are left alone.
 The app is the same one as the button's own if the qube has it, else Qubes'
 "Open File Manager" / "Run Terminal" (in every Qubes template), else an app of the
 kind (Categories), those in the qube's menu first - from the app lists Qubes keeps
@@ -225,7 +228,12 @@ falls back to a white well. dom0 icons (GTK, Qt) are drawn with real transparenc
 (the tray offers them a 32-bit visual), so an icon's own white and light grey stay.
 Grey icons that would vanish into the panel colour (the stock Qubes widget icons
 are mid-grey line drawings) are redrawn light on dark panels and dark on light
-ones; icons drawn in both light and dark (like the CDE ones) are left alone. Every icon is sized to fit, as in Xfce. Qubes colours qube icons
+ones; icons drawn in both light and dark (like the CDE ones) are left alone. Qube
+icons are never redrawn this way: they keep Qubes' label tint, so a qube can't
+imitate dom0's widgets. Hovering a qube's icon shows a tooltip naming the qube
+("[work] thunderbird"; the name comes from Qubes' GUI daemon, not from the qube). A qube
+can dock at most 8 icons (32 from all qubes), and the tray takes at most a
+quarter of the screen width. Every icon is sized to fit, as in Xfce. Qubes colours qube icons
 itself (trayicon_mode) before they reach any tray, so they look exactly as
 before. The tray plugin comes off the Xfce panel; with a single Xfce panel it is
 auto-hidden and quit at every login (so the clock, sound and other Xfce panel

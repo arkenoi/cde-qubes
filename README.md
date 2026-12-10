@@ -29,7 +29,17 @@ Whonix) have been tested only in a sandbox.
 
 dom0 is the most trusted part of Qubes, so read what you install there. The
 panel reads data that qubes control: window titles and classes, tray icons,
-app menu entries, and the process lists in Qubes Top.
+app menu entries, and the process lists in Qubes Top. An audit of every place
+that data reaches (December 2026) found no way for a qube to run code or write
+files in dom0. It found ways to spoof dom0's own UI, to make a dom0 button start
+a qube's app, and to freeze the panel. These are fixed and re-checked against
+the fixed code. Two remain only reduced:
+- A qube can still keep Qubes Top busy with a huge process list. It slows down
+  but doesn't freeze.
+- Right after you click a qube's tray icon, the panel can still bring that
+  qube's window forward if you've stayed in the window you were using.
+
+None of this has been tested on a real dom0 yet.
 
 ## Repository layout
 
