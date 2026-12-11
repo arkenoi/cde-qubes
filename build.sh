@@ -70,7 +70,8 @@ mkdir -p "$p/themes/cdetheme" "$p/icons" "$p/fonts" "$p/lib" "$p/share/obsidian/
 cp -p template/README.txt template/install-template.sh "$t/"
 cp -p template/payload/setup.sh template/payload/cde-theme-apply "$p/"
 cp -Rp template/payload/whonix "$p/"
-cp -p template/payload/share/qt-palette.json template/payload/share/orage.css "$p/share/"
+cp -p template/payload/share/qt-palette.json template/payload/share/orage.css \
+    template/payload/share/claws.css "$p/share/"
 cp -Rp template/payload/share/xdg "$p/share/"
 cp -Rp template/payload/share/claws-mail-themes "$p/share/"
 # the GTK theme and the NsCDE icons as the dom0 panel ships them
@@ -88,7 +89,7 @@ cp -Rp browsers/chromium-theme/manifest.json browsers/chromium-theme/images "$p/
 cp -p browsers/chromium-controls/manifest.json browsers/chromium-controls/motif.css "$p/share/chromium-controls/"
 cp -p obsidian/manifest.json obsidian/theme.css "$p/share/obsidian/CDE Motif/"
 cp -p src/cde-decor/cde-decor.c template/src/cde-decor-orage.c template/src/make_kdeglobals.py \
-    template/src/whonix_icons.py template/src/claws_theme.py "$t/src/"
+    template/src/whonix_icons.py template/src/claws_theme.py template/src/claws_toolbar_art.py "$t/src/"
 git -C dom0/cde show HEAD:scripts/QtPalette.py > "$t/src/QtPalette.py"
 
 for name in cde-qubes43-dom0 cde-qubes43-template; do

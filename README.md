@@ -91,7 +91,8 @@ controls), Qt apps, Obsidian, and the Whonix tools' icons.
 ![Obsidian](obsidian/preview.png)
 ![Whonix icons](docs/screenshots/whonix-icons.png)
 
-**Claws Mail** with its CDE icon theme (toolbar, folders, message list), and
+**Claws Mail** with its CDE icon theme (folders, message list) and a toolbar in the
+manner of the Solaris CDE Mailer, and
 **Orage**, the Xfce calendar, in CDE colours (day view, month and to-dos, event
 list).
 

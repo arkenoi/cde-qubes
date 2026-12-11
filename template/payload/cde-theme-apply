@@ -14,7 +14,8 @@
 #   cde-theme-apply --obsidian [VAULT_DIR...]
 #                                CDE Motif theme for Obsidian vaults (default:
 #                                every vault Obsidian knows about in this qube)
-#   cde-theme-apply --claws      CDE icon theme and matching fonts for Claws Mail
+#   cde-theme-apply --claws      CDE icon theme, matching fonts and the Solaris CDE
+#                                Mailer toolbar (icons only) for Claws Mail
 #                                (close Claws first: it rewrites its settings on exit)
 #   cde-theme-apply --revert     undo the per-user settings (not browsers/Obsidian/Claws)
 #   cde-theme-apply --revert-firefox [PROFILE_DIR]
@@ -146,14 +147,47 @@ EOF
 # clawsrc [Common]: the icon theme, exactly as Claws lists it, and fonts that match the
 # GTK theme (Charis SIL 13px = 10pt): Claws draws its folder list, message list and
 # message text in its own fonts ("Sans 9" / "Monospace 9"), which next to the theme's
-# Charis menus and toolbars gives two faces at two sizes in one window
+# Charis menus and toolbars gives two faces at two sizes in one window.
+# The main window toolbar becomes the Solaris CDE Mailer's: icons only (toolbar_style 1)
+# in its order (toolbar_main.xml; the user's own file is kept in the saved settings).
+# The marker file claws-toolbar next to the saved settings makes the cde-decor GTK module
+# give Claws the Solaris toolbar spacing (/usr/share/cde-qubes/claws.css).
 import json, os, sys
 mode, rc, before = sys.argv[1:]
 THEME = '/usr/share/claws-mail/themes/CDE'
 SET = {'pixmap_theme_path': THEME,
        'normal_font_gtk2': 'Charis SIL 10', 'bold_font_gtk2': 'Charis SIL Bold 10',
        'small_font_gtk2': 'Charis SIL 9', 'derive_from_normal_font': '1',
-       'message_font_gtk2': 'Monospace 10'}
+       'message_font_gtk2': 'Monospace 10', 'toolbar_style': '1'}
+TOOLBAR = os.path.join(os.path.dirname(rc), 'toolbar_main.xml')
+MARK = os.path.join(os.path.dirname(before), 'claws-toolbar')
+TB_KEY = 'toolbar_main.xml'
+# the Solaris 8-10 default set (Delete, Next, Previous, Reply Include Message, Forward,
+# New Message, Print One, Open Mailbox, Reply) after Claws' Get Mail
+SOLARIS = '''<?xml version="1.0" encoding="UTF-8" ?>
+<toolbar>
+\t<item file="mail_receive_all" text="Get Mail" action="A_RECEIVE_ALL"/>
+\t<separator/>
+\t<item file="trash_btn" text="Trash" action="A_TRASH"/>
+\t<item file="down_arrow" text="Next" action="A_GOTO_NEXT"/>
+\t<item file="up_arrow" text="Previous" action="A_GOTO_PREV"/>
+\t<item file="mail_reply" text="Reply" action="A_REPLY_MESSAGE"/>
+\t<item file="mail_forward" text="Forward" action="A_FORWARD"/>
+\t<item file="mail_compose" text="Compose" action="A_COMPOSE_EMAIL"/>
+\t<item file="printer_btn" text="Print" action="A_PRINT"/>
+\t<item file="go_folders" text="Folders" action="A_GO_FOLDERS"/>
+\t<item file="mail_reply_to_author" text="Sender" action="A_REPLY_SENDER"/>
+</toolbar>
+'''
+def read_toolbar():
+    return open(TOOLBAR, encoding='utf-8').read() if os.path.isfile(TOOLBAR) else None
+def write_toolbar(text):
+    if text is None:
+        if os.path.exists(TOOLBAR): os.remove(TOOLBAR)
+        return
+    tmp = TOOLBAR + '.cde-tmp'
+    with open(tmp, 'w', encoding='utf-8') as f: f.write(text)
+    os.replace(tmp, TOOLBAR)
 lines = open(rc, encoding='utf-8').read().split('\n') if os.path.isfile(rc) else []
 try:
     start = lines.index('[Common]') + 1
@@ -189,11 +223,19 @@ def load_before():
 if mode == '--claws':
     if not os.path.isdir(THEME):
         sys.exit(THEME + ' is missing: run the CDE template installer in the template first')
-    if not os.path.exists(before):
-        with open(before, 'w') as f: json.dump({k: get(k) for k in SET}, f)
+    # save what we change, once; settings added by a later version are saved on top
+    prev = load_before() if os.path.exists(before) else {}
+    for k in SET:
+        if k not in prev: prev[k] = get(k)
+    if TB_KEY not in prev: prev[TB_KEY] = read_toolbar()
+    tmp = before + '.cde-tmp'
+    with open(tmp, 'w') as f: json.dump(prev, f)
+    os.replace(tmp, before)
     for k, v in SET.items(): put(k, v)
     write()
-    print('Claws Mail will use the CDE icons and fonts from its next start.')
+    write_toolbar(SOLARIS)
+    open(MARK, 'w').close()
+    print('Claws Mail will use the CDE icons, fonts and toolbar from its next start.')
 else:
     if not os.path.exists(before):
         print('nothing to revert'); sys.exit(0)
@@ -202,8 +244,10 @@ else:
         if k in prev: put(k, prev[k])
     if get('pixmap_theme_path') is None: put('pixmap_theme_path', 'INTERNAL_DEFAULT')
     write()
+    if TB_KEY in prev: write_toolbar(prev[TB_KEY])
+    if os.path.exists(MARK): os.remove(MARK)
     os.remove(before)
-    print('Claws Mail icons and fonts set back to what they were.')
+    print('Claws Mail icons, fonts and toolbar set back to what they were.')
 PYEOF
     ;;
 --obsidian|--revert-obsidian)

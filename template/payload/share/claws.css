@@ -1,0 +1,28 @@
+/* cde-qubes: the Solaris CDE Mailer toolbar layout for Claws Mail.
+ * Loaded by the cde-decor GTK module (libcde-decor.so) in Claws Mail only, only while the
+ * GTK theme is cdetheme and only after "cde-theme-apply --claws" (which leaves the
+ * marker $XDG_DATA_HOME/cde-qubes/claws-toolbar; --revert-claws removes it).
+ * Priority 700: above the theme (200), below the user's own ~/.config/gtk-3.0/gtk.css.
+ * SPDX-License-Identifier: MIT */
+
+/* Solaris spacing: 24 px icons in 30x30 buttons, 12 px apart. */
+toolbar toolbutton > button,
+toolbar toolbutton > box > button:first-child {
+  min-width: 0; min-height: 0; padding: 2px; margin: 0 6px;
+}
+
+/* Claws gives Get Mail, Compose, every Reply and Forward a drop-down half (a
+   GtkMenuToolButton arrow). Solaris had none: hide it. GTK 3 CSS cannot remove a widget,
+   so it is made invisible and laid in the gap after its button (the button keeps no right
+   margin, the arrow's 16 px end 10 px into the next item's margin): the whole visible
+   button still acts as the button, and the gap just right of it opens the menu. */
+toolbar toolbutton > box > button:first-child:not(:last-child) {
+  margin-right: 0;
+}
+toolbar toolbutton > box > button:last-child:not(:first-child) {
+  min-width: 0; min-height: 0; padding: 0; margin: 0 -10px 0 0;
+  border: none; background: none; box-shadow: none; opacity: 0;
+}
+toolbar toolbutton > box > button:last-child:not(:first-child) * {
+  -gtk-icon-source: none; min-width: 0; min-height: 0;
+}

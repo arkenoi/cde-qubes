@@ -19,6 +19,12 @@
  * (event-list.c, cell renderer properties, out of CSS's reach): those two colours
  * are swapped for cdetheme's palette colours as they are set, and text on a light
  * category colour (Flags column) is made the theme's dark text.
+ * Claws Mail gets the Solaris CDE Mailer toolbar layout the same way
+ * (/usr/share/cde-qubes/claws.css at 700: its drop-down arrow halves hidden, 30x30
+ * buttons 12 px apart), only while the GTK theme is cdetheme and only for a user who
+ * ran "cde-theme-apply --claws" (it leaves the marker $XDG_DATA_HOME/cde-qubes/
+ * claws-toolbar; --revert-claws removes it). GTK CSS cannot be scoped to one program, so in any other program these
+ * rules would hide every GtkMenuToolButton's menu.
  * In dom0 and in every other program nothing of this runs.
  * SPDX-License-Identifier: MIT */
 #define gtk_module_init cde_decor_module_init   /* the terminal part's entry point */
@@ -48,6 +54,7 @@ extern void g_list_free(GList *l);
 extern gpointer gtk_style_context_new(void);
 extern gboolean gtk_style_context_lookup_color(gpointer c, const char *name, GdkRGBA *out);
 extern void gdk_rgba_free(GdkRGBA *c);
+extern const char *g_get_user_data_dir(void);
 
 #ifndef ORAGE_CSS   /* overridable only for tests (-DORAGE_CSS=...) */
 #define ORAGE_CSS "/usr/share/cde-qubes/orage.css"
@@ -202,9 +209,81 @@ static gboolean orage_realize(void *ihint, guint n, const void *params, gpointer
     return 1;  /* keep the hook: tree views are hooked as they are realized */
 }
 
+/* ---- Claws Mail ---- */
+#ifndef CLAWS_CSS   /* overridable only for tests (-DCLAWS_CSS=...) */
+#define CLAWS_CSS "/usr/share/cde-qubes/claws.css"
+#endif
+static gpointer claws_provider;
+static int claws_ours;
+
+static int claws_want(void)
+{
+    char *theme = 0;
+    g_object_get(gtk_settings_get_default(), "gtk-theme-name", &theme, (void *)0);
+    int ok = theme && strcmp(theme, "cdetheme") == 0;
+    g_free(theme);
+    if (ok) {   /* $XDG_DATA_HOME/cde-qubes/claws-toolbar, as cde-theme-apply --claws leaves it */
+        char *mark = g_build_filename(g_get_user_data_dir(), "cde-qubes", "claws-toolbar", (void *)0);
+        ok = mark && access(mark, 0 /* F_OK */) == 0;
+        g_free(mark);
+    }
+    return ok && access(CLAWS_CSS, 4 /* R_OK */) == 0;
+}
+
+/* add or take away claws.css to match claws_want(); 0 while there is no screen yet */
+static int claws_apply(void)
+{
+    gpointer screen = gdk_screen_get_default();
+    if (!screen) return 0;
+    int want = claws_want();
+    if (want && !claws_ours) {
+        if (!claws_provider) {
+            claws_provider = gtk_css_provider_new();
+            gtk_css_provider_load_from_path(claws_provider, CLAWS_CSS, 0);
+        }
+        gtk_style_context_add_provider_for_screen(screen, claws_provider, 700);
+    } else if (!want && claws_ours && claws_provider) {
+        gtk_style_context_remove_provider_for_screen(screen, claws_provider);
+    }
+    claws_ours = want;
+    return 1;
+}
+
+static void claws_theme_changed(gpointer settings, gpointer pspec, gpointer data)
+{
+    (void)settings; (void)pspec; (void)data;
+    claws_apply();
+}
+
+static int claws_started;
+static void claws_start(void)
+{
+    if (claws_started || !claws_apply()) return;
+    claws_started = 1;
+    g_signal_connect_data(gtk_settings_get_default(), "notify::gtk-theme-name",
+                          (void *)claws_theme_changed, 0, 0, 0);
+}
+
+static gboolean claws_realize(void *ihint, guint n, const void *params, gpointer data)
+{
+    (void)ihint; (void)n; (void)params; (void)data;
+    claws_start();
+    return !claws_started;   /* drop the hook once the CSS is in place */
+}
+
 void gtk_module_init(int *argc, char ***argv)
 {
     const char *prg = g_get_prgname();
+    if (prg && strcmp(prg, "claws-mail") == 0) {
+        claws_start();
+        if (!claws_started) {   /* no screen yet: the first realized widget adds it */
+            g_type_class_ref(gtk_widget_get_type());
+            guint id = g_signal_lookup("realize", gtk_widget_get_type());
+            if (id)
+                g_signal_add_emission_hook(id, 0, claws_realize, 0, 0);
+        }
+        return;
+    }
     if (!prg || strcmp(prg, "orage") != 0) {
         cde_decor_module_init(argc, argv);   /* xfce4-terminal, or nothing */
         return;
