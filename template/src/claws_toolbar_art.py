@@ -36,6 +36,12 @@ Style rules (the "dtmail idiom"):
         the other figures there;
       - person: 8x20 iconGray7 standing figure with an iconGray6 sheen and an iconGray5
         edge on its left side (no hood over the head); it means "a correspondent";
+      - wastebasket (delete): round wire basket seen a little from above, a 21 px rim
+        ellipse with dark wires showing through the mouth, iconGray1/2 wire stripes, one
+        hoop half way down;
+      - reply family: Reply = person + arrow + envelope; Reply to Sender = person + arrow;
+        Reply to All = two persons (the one behind a tone lighter) + arrow; Reply to List =
+        a bulleted sheet where the person would be + arrow + envelope;
       - stroke arrows (reply, forward, send, wrap): pure blue, 2 px, 6-row heads,
         bends softened by iconGray4 corner pixels; flat blue with no light rim, as Sun's
         (a light rim was tried and looked like a ragged cut-out);
@@ -427,52 +433,78 @@ def clock(c, cx, cy):
 # ---------------------------------------------------------------- the icons
 
 def ic_trash():
-    """Delete (move to trash): wire basket with an envelope dropped in, tilted."""
+    """Delete (move to trash): the wire wastebasket with an envelope dropped in, tilted."""
     c = Canvas()
     basket_back(c)
-    tilted_envelope(c, 16, 28, -4, 16)
+    tilted_envelope(c, 15, 27, -1, 19)
     basket_front(c)
     return c
 
 
 def ic_delete():
-    """Delete for good: the empty basket with a red cross over it."""
+    """Delete for good: the empty wastebasket with a red cross over it."""
     c = Canvas()
     basket_back(c)
     basket_front(c)
-    red_x(c, 13, 0, 8)
+    red_x(c, 13, 0, 7)
     return c
 
 
-BASKET_TOP = 8
+# The wastebasket: round, wire, seen a little from above. The rim is an ellipse 21 px wide
+# (columns 1..21) on rows RIM_T..RIM_T+4; the body tapers from 17 to 13 px at row 23.
+RIM_T = 7
 
 
 def basket_back(c):
-    y = BASKET_TOP
-    c.hline(5, 15, y, '4')                    # back rim (seen over the mouth)
-    c.hline(3, 17, y + 1, '5')
-    c.px(2, y + 1, '4'); c.px(18, y + 1, '4')
-    c.hline(2, 18, y + 2, '6')                # dark inside of the basket
+    """The back half of the rim and the inside wall seen through the mouth (dark wires).
+    Drawn before whatever drops into the basket."""
+    t = RIM_T
+    c.hline(6, 16, t, '5')
+    c.hline(3, 5, t + 1, '5')
+    c.hline(17, 19, t + 1, '5')
+    c.hline(1, 2, t + 2, '4')
+    c.hline(20, 21, t + 2, '6')
+    for y, lo, hi in ((t + 1, 6, 16), (t + 2, 3, 19), (t + 3, 4, 18)):
+        for x in range(lo, hi + 1):
+            c.px(x, y, '6' if x % 2 else '7')
 
 
 def basket_front(c):
-    y = BASKET_TOP + 3
-    c.hline(2, 18, y, '4')                    # front rim
-    c.px(1, y - 1, '4'); c.px(19, y - 1, '5')
-    c.px(1, y - 2, '4'); c.px(19, y - 2, '5')
-    bottom = 23
-    for row in range(y + 1, bottom + 1):
-        inset = (row - y) // 4
-        x0, x1 = 2 + inset, 18 - inset
+    """The front half of the rim (lit on the left) and the body: alternating iconGray1/2
+    wires, iconGray4 left edge, iconGray5/6 right edge, the rim's shadow, one hoop half
+    way down and an iconGray6 base."""
+    t = RIM_T
+    c.hline(1, 2, t + 2, '4')
+    c.hline(20, 21, t + 2, '6')
+    c.hline(2, 5, t + 3, '1')
+    c.hline(17, 20, t + 3, '4')
+    c.px(2, t + 3, '4')
+    c.px(20, t + 3, '5')
+    c.hline(5, 15, t + 4, '1')
+    c.hline(16, 17, t + 4, '2')
+    top = t + 5
+
+    def side(y):
+        if y == top:
+            return 4, 18
+        inset = (y - t - 2) * 4 // 14
+        return 2 + inset, 20 - inset
+
+    for y in range(top, H):
+        x0, x1 = side(y)
         for x in range(x0, x1 + 1):
-            c.px(x, row, '1' if (x % 2 == 0) else '2')
-        c.px(x0, row, '4')
-        c.px(x1, row, '6')
-        c.px(x1 - 1, row, '5' if x1 % 2 == 0 else '3')
-        if row == y + 1:
-            c.hline(x0 + 1, x1 - 1, row, '5')    # shadow under the rim
-    inset = (bottom - y) // 4
-    c.hline(2 + inset, 18 - inset, bottom, '6')
+            c.px(x, y, '1' if x % 2 == 0 else '2')
+        c.px(x0, y, '4')
+        c.px(x1, y, '6')
+        c.px(x1 - 1, y, '5')
+        c.px(x1 - 2 if (x1 - 2) % 2 else x1 - 3, y, '3')
+    for x in range(5, 18):
+        c.px(x, top, '3' if x % 2 == 0 else '4')
+    x0, x1 = side(18)
+    for x in range(x0 + 1, x1):
+        c.px(x, 18, '3' if x % 2 == 0 else '4')
+    x0, x1 = side(H - 1)
+    c.hline(x0 + 1, x1 - 1, H - 1, '6')
 
 
 def tilted_envelope(c, u0, u1, v0, v1):
@@ -491,12 +523,11 @@ def tilted_envelope(c, u0, u1, v0, v1):
                 else:
                     col = 'W'
                 c.px(xx, yy, col)
-    su, sv = u0 + 4, v1 - 4                  # stamp centre, inside the top corner
+    su, sv = u0 + 5, v1 - 4                  # stamp centre, inside the top corner
     sx, sy = (su + sv) // 2, (su - sv) // 2
-    c.px(sx, sy, 'M'); c.px(sx - 1, sy, 'R'); c.px(sx + 1, sy, 'R')
-    c.px(sx, sy - 1, 'R'); c.px(sx, sy + 1, 'R')
+    c.sprite(('.R.', 'RMR', '.R.'), sx - 1, sy - 1)
     for k in range(0, 9, 2):                 # the dotted line, mostly inside the basket
-        c.px(sx - 1 - k, sy + 3 + k, '5')
+        c.px(sx - 2 - k, sy + 3 + k, '5')
 
 
 def ic_down():
@@ -527,25 +558,25 @@ def ic_reply_author():
 
 
 def ic_reply_all():
+    """Reply to all: two persons side by side (the one behind a tone lighter) and the reply
+    arrow; no envelope, so the pair of heads is what sets it apart from Reply."""
     c = Canvas()
-    person(c, 3, 1, back=True)
+    person(c, 5, 4, back=True)
     person(c, 0, 3)
     c.sprite(REPLY_ARROW, 10, 0)
-    envelope_l(c, 6, 12)
     return c
 
 
 def ic_reply_list():
-    """Reply to the mailing list: the two persons of Reply to All and the reply arrow, but
-    the object is a list (a sheet with bulleted lines) instead of the envelope."""
+    """Reply to the mailing list: the list (a sheet with blue bullets) where Reply has the
+    person, the reply arrow and the envelope; a white figure where the others are dark."""
     c = Canvas()
-    person(c, 3, 1, back=True)
-    person(c, 0, 3)
+    sheet(c, 0, 1, 12, 22)
+    for y in (4, 8, 12, 16, 20):
+        c.rect(2, y, 3, y + 1, 'B')              # bullet
+        c.hline(5, 10 - (y // 4) % 2 * 2, y, '5')   # entry
     c.sprite(REPLY_ARROW, 10, 0)
-    sheet(c, 11, 12, 22, 23)
-    for y, end in ((14, 20), (17, 18), (20, 19)):
-        c.rect(13, y, 14, y + 1, 'B')            # bullet
-        c.hline(16, end, y, '5')                 # entry
+    envelope_l(c, 6, 12)
     return c
 
 
