@@ -15,7 +15,8 @@
 #                                CDE Motif theme for Obsidian vaults (default:
 #                                every vault Obsidian knows about in this qube)
 #   cde-theme-apply --claws      CDE icon theme, matching fonts and the Solaris CDE
-#                                Mailer toolbar (icons only) for Claws Mail
+#                                Mailer toolbar (icons only) for Claws Mail; like the
+#                                Mailer it opens the Inbox and shows the message
 #                                (close Claws first: it rewrites its settings on exit)
 #   cde-theme-apply --revert     undo the per-user settings (not browsers/Obsidian/Claws)
 #   cde-theme-apply --revert-firefox [PROFILE_DIR]
@@ -152,13 +153,20 @@ EOF
 # in its order (toolbar_main.xml; the user's own file is kept in the saved settings).
 # The marker file claws-toolbar next to the saved settings makes the cde-decor GTK module
 # give Claws the Solaris toolbar spacing (/usr/share/cde-qubes/claws.css).
+# Like the Mailer, Claws then opens the Inbox at start-up (the default account's, or the
+# folder last open when there is no account yet; left alone if the user picked a start-up
+# folder) and shows the selected message when a folder opens, on Next/Previous, after
+# Delete and when the arrow keys move the selection.
 import json, os, sys
 mode, rc, before = sys.argv[1:]
 THEME = '/usr/share/claws-mail/themes/CDE'
 SET = {'pixmap_theme_path': THEME,
        'normal_font_gtk2': 'Charis SIL 10', 'bold_font_gtk2': 'Charis SIL Bold 10',
        'small_font_gtk2': 'Charis SIL 9', 'derive_from_normal_font': '1',
-       'message_font_gtk2': 'Monospace 10', 'toolbar_style': '1'}
+       'message_font_gtk2': 'Monospace 10', 'toolbar_style': '1',
+       'open_selected_message_on_folder_open': '1', 'open_selected_message_on_prevnext': '1',
+       'open_selected_message_on_deletemove': '1', 'open_selected_message_on_directional': '1'}
+STARTUP = ('goto_folder_on_startup', 'startup_folder', 'goto_last_folder_on_startup')
 TOOLBAR = os.path.join(os.path.dirname(rc), 'toolbar_main.xml')
 MARK = os.path.join(os.path.dirname(before), 'claws-toolbar')
 TB_KEY = 'toolbar_main.xml'
@@ -214,6 +222,42 @@ def write():
         f.write('\n'.join(lines) + ('' if lines and lines[-1] == '' else '\n'))
     if os.path.exists(rc): os.chmod(tmp, os.stat(rc).st_mode & 0o7777)
     os.replace(tmp, rc)
+def default_inbox():
+    """Identifier (#type/mailbox/path) of the default account's Inbox, else of the first
+    mailbox's Inbox; None when Claws has no folders yet."""
+    import xml.etree.ElementTree as ET
+    d = os.path.dirname(rc)
+    try:
+        root = ET.parse(os.path.join(d, 'folderlist.xml')).getroot()
+    except (OSError, ET.ParseError):
+        return None
+    inboxes = []                    # (account_id, identifier), one per mailbox
+    for f in root.findall('folder'):
+        for it in f.iter('folderitem'):
+            if it.get('type') == 'inbox' and it.get('path'):
+                inboxes.append((f.get('account_id'),
+                                '#%s/%s/%s' % (f.get('type'), f.get('name'), it.get('path'))))
+                break
+    acct, cur = None, None
+    try:
+        for line in open(os.path.join(d, 'accountrc'), encoding='utf-8', errors='replace'):
+            line = line.rstrip('\n')
+            if line.startswith('[Account: '):
+                cur = {'id': line[len('[Account: '):].rstrip(']')}
+            elif cur is not None and '=' in line:
+                k, v = line.split('=', 1)
+                cur[k] = v
+                if k == 'is_default' and v == '1':
+                    acct = cur
+    except OSError:
+        pass
+    if acct:
+        for aid, ident in inboxes:  # IMAP: the account's own mailbox
+            if aid == acct['id']:
+                return ident
+        if acct.get('inbox') in {i for _, i in inboxes}:  # POP: its local Inbox
+            return acct['inbox']
+    return inboxes[0][1] if inboxes else None
 def load_before():
     raw = open(before).read()
     try:
@@ -228,20 +272,30 @@ if mode == '--claws':
     for k in SET:
         if k not in prev: prev[k] = get(k)
     if TB_KEY not in prev: prev[TB_KEY] = read_toolbar()
+    # the start-up folder: ours if an earlier --claws saved it, or if the user set none
+    startup = None
+    if STARTUP[1] in prev or all(get(k) in (None, '0', '') for k in STARTUP[::2]):
+        for k in STARTUP:
+            if k not in prev: prev[k] = get(k)
+        inbox = default_inbox()
+        startup = dict(zip(STARTUP, ('1', inbox, '0') if inbox else ('0', '', '1')))
     tmp = before + '.cde-tmp'
     with open(tmp, 'w') as f: json.dump(prev, f)
     os.replace(tmp, before)
     for k, v in SET.items(): put(k, v)
+    for k, v in (startup or {}).items(): put(k, v)
     write()
     write_toolbar(SOLARIS)
     open(MARK, 'w').close()
     print('Claws Mail will use the CDE icons, fonts and toolbar from its next start.')
+    if startup:
+        print('It will open ' + (startup['startup_folder'] or 'the folder last open') + ' at start-up.')
 else:
     if not os.path.exists(before):
         print('nothing to revert'); sys.exit(0)
     prev = load_before()
-    for k in SET:
-        if k in prev: put(k, prev[k])
+    for k in prev:
+        if k != TB_KEY: put(k, prev[k])
     if get('pixmap_theme_path') is None: put('pixmap_theme_path', 'INTERNAL_DEFAULT')
     write()
     if TB_KEY in prev: write_toolbar(prev[TB_KEY])

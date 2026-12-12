@@ -99,8 +99,12 @@ Notes
   exits, hence "close Claws first". Claws also draws its folder list, message list and
   message text in fonts of its own ("Sans 9", "Monospace 9"), which beside the theme's
   Charis SIL menus give two faces at two sizes; --claws sets them to Charis SIL 10 (the
-  theme's 13px) and Monospace 10 for message text. The icons alone can also be picked in
-  Preferences > Display > Themes.
+  theme's 13px) and Monospace 10 for message text. Like the Mailer, Claws then opens the
+  Inbox at start-up (the default account's; the folder last open if there is no account
+  yet; a start-up folder the user already picked is kept; "Open on start-up" in a
+  folder's menu changes it) and shows the selected message when a folder opens, on
+  Next/Previous, after Delete and as the arrow keys move. The icons alone can also be
+  picked in Preferences > Display > Themes.
 - Not restyled on Whonix: Tor Browser itself (restyling it changes how pages
   render and makes you stand out; the helper doesn't touch it either), "Tor
   Data" (it uses Oxygen's folder icon), and in the Qubes menu the icons of
