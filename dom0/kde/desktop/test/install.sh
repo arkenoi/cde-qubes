@@ -13,11 +13,14 @@ look_on() { [ "$(value kdeglobals General ColorScheme)" = CDE ] && [[ "$(value k
 cde_on() { us --quiet is-active cde-panel cde-helper && [ "$(count)" = 6 ] && ! us --quiet is-active plasma-plasmashell && look_on ; }
 both_on() { cde_on && frame cdeframe ; }
 parts() { us is-active cde-panel cde-helper plasma-plasmashell | tr '\n' ' ' ; echo "desktops $(count)" ; frame cdeframe || echo "not our frame" ; for v in "kdeglobals General ColorScheme" "kdeglobals General font" "kdeglobals Icons Theme" \
-    "kcminputrc Mouse cursorTheme" "gtk-3.0/settings.ini Settings gtk-theme-name" ; do echo "  $v = $(value $v)" ; done ; false ; }
+    "kcminputrc Mouse cursorTheme" "gtk-3.0/settings.ini Settings gtk-theme-name" ; do echo "  $v = $(value $v)" ; done
+    x xprop -root _NET_NUMBER_OF_DESKTOPS _NET_SUPPORTING_WM_CHECK ; pgrep -u dom0 -a Xwayland ; env_of DISPLAY ; grep nworkspaces $H/.config/CdePanel/config
+    x xdotool set_num_desktops 5 ; sleep 2 ; echo "asked through X for 5: $(count)" ; x xdotool set_num_desktops 6 ; as journalctl --user -q -o short-precise -n 80 --no-pager | grep -v "Find icon\|Looking for" | cut -c1-200 | tail -40 ; false ; }
 all_on() { wait_for "$1" both_on || parts ; }
 kde_on() { us --quiet is-active plasma-plasmashell && ! us --quiet is-active cde-panel && [ "$(count)" = 2 ] && [ "$(owner)" = plasmashell ] && frame breeze ; }
 gone() { [ ! -e "$D" ] && [ ! -e "$CDE_PLUGINS/org.kde.cdeframe.so" ] && ! grep -rqi cde-desktop $H/.config/systemd 2>/dev/null ; }
-logout() { as busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout >/dev/null ; for _ in $(seq 40) ; do pgrep -u dom0 -x kwin_wayland >/dev/null || break ; sleep 0.5 ; done ; sleep 2 ; us stop graphical-session.target ; }
+logout() { as busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout >/dev/null ; for _ in $(seq 40) ; do pgrep -u dom0 -x kwin_wayland >/dev/null || break ; sleep 0.5 ; done ; sleep 2 ; us stop graphical-session.target
+    for _ in $(seq 40) ; do us list-jobs --plain --no-legend | grep -q . || break ; sleep 0.5 ; done ; }      # Plasma refuses a login while the old session still ends
 login() {   # as session() does it, but there may be no plasmashell to wait for
     as env XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true startplasma-wayland >> "$O/startplasma.log" 2>&1 &
     wait_for 40 "$1" || { parts ; us list-units --all --plain --no-legend 'plasma*' 'cde*' graphical-session.target | cut -c1-120 ; tail -n 15 "$O/startplasma.log" ; as journalctl --user -q -o cat -n 60 --no-pager | cut -c1-200 ; false ; } ; }
