@@ -39,7 +39,11 @@ sed "s|@LAUNCHER@|@HOME@/.local/share/cde-qubes/qubes-top/cde-qubes-top|" "$Q/do
 { for id in apps templates service system top ; do echo "@HOME@/.local/share/applications/cdemotif-qubes-$id.desktop" ; done
   echo /usr/share/applications/open-qubes-app-menu.desktop ; } > "$D/Qubes"
 for x in systemsettings kdesystemsettings org.kde.konsole org.kde.spectacle org.kde.plasma-systemmonitor ; do echo "/usr/share/applications/$x.desktop" ; done > "$D/DesktopSettings"
+entry cdemotif-kde-calendar Calendar "This month" "python3 @HOME@/.themes/cdetheme/scripts/KdeCalendar.py" cdemotif-calendar
 L="$H/.config/CdePanel/layout"
+# dom0 has no browser and no calendar. CDE's own browser entry starts one in a new disposable, or in the workspace's favourite qube
+sed -i 's|^date .*|date @HOME@/.local/share/applications/cdemotif-kde-calendar.desktop NODRAWER|
+    s|^launcher [^ ]*firefox.desktop Internet|launcher @HOME@/.local/share/applications/cdemotif-web-browser.desktop Internet|' "$L"
 sed -i '1i launcher @HOME@/.local/share/applications/cdemotif-qubes-button.desktop Qubes' "$L"
 n=$(awk '$1 == "launcher" && $2 ~ /pavucontrol/ {print NR; exit}' "$L") ; sed -i "${n}i perfmeter NOAPP NODRAWER" "$L"
 cat "$L" ; cp "$HERE/cde-panel" "$HERE/README.md" "$OUT/"

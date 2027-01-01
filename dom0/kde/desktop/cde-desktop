@@ -1,0 +1,243 @@
+#!/bin/bash
+# cde-desktop: the CDE look for dom0's Plasma session on Wayland, in one piece: window frame, panel in place of Plasma's, fonts,
+# colours, icons, pointers and wallpapers, also at every login.
+#   cde-desktop check     is everything here that it needs? Changes nothing outside the kit's folder.
+#   cde-desktop install   put it in place and switch it on
+#   cde-desktop off       KDE's own look and your settings from before come back. The files stay.
+#   cde-desktop on        and back to CDE
+#   cde-desktop remove    off, and its files are moved into ~/.local/share/cde-desktop-old-DATE, which you may delete
+#   cde-desktop status    what is on, and why not if something isn't
+#   cde-desktop log       what the panel and its helper wrote
+# Run it as dom0's user, not as root. sudo is used for one file, the frame's plugin for KWin. No package is installed.
+# It goes back by itself: to Breeze's frame when KWin has another version than the plugin or didn't last with it at the last login,
+# to KDE's whole look when the panel fails three times in a minute or you quit it.
+set -u ; export LC_ALL=C.UTF-8
+HERE="$(cd "$(dirname "$0")" && pwd)"
+fail() { echo "cde-desktop: $*" >&2 ; exit 1 ; }
+[ "$(id -u)" != 0 ] || fail "run it as dom0's user, not as root"
+HOME=$(getent passwd "$(id -u)" | cut -d: -f6) ; export HOME
+[ -n "$HOME" ] && [ -d "$HOME" ] && [ "$HOME" != / ] || fail "this user has no home folder"
+export XDG_RUNTIME_DIR="/run/user/$(id -u)" ; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+US="$HOME/.local/share/cde-desktop" ; STATE="$US/state" ; ON="$US/on" ; UNITS="$HOME/.config/systemd/user"
+PLUGINS="${CDE_PLUGINS:-/usr/lib64/qt6/plugins/org.kde.kdecoration3}" ; SO=org.kde.cdeframe.so
+# folders that are ours alone. It is installed only when none of them exists, so they can be moved away as a whole.
+OURS=(.themes/cdetheme .config/CdePanel .local/share/cde-qubes .config/cde-qubes .cache/cde-qubes .config/qubes-top)
+PLASMA=(plasma-plasmashell plasma-xembedsniproxy) ; MINE=(cde-panel cde-helper cde-login)
+WIDGETS=(domains devices disk-space updates clipboard)
+VDM=(org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager)
+
+user() { timeout 60 systemctl --user "$@" ; }
+bus() { timeout 5 busctl --user "$@" ; }
+kwin_pid() { pgrep -u "$(id -u)" -x kwin_wayland | head -1 ; }
+session() { [ -n "$(kwin_pid)" ] && user --quiet is-active graphical-session.target ; }
+kwin_answers() { bus get-property "${VDM[@]}" count >/dev/null 2>&1 ; }
+say() { echo "$*" ; command -v notify-send >/dev/null && timeout 5 notify-send -u critical "CDE" "$*" 2>/dev/null ; true ; }
+theme() { PYTHONPATH="$(cat "$US/modules" 2>/dev/null)" python3 -B "$HOME/.themes/cdetheme/scripts/ThemeKde.py" "$@" ; }
+
+# ---------------------------------------------------------------- the frame
+frame_fits() {      # says why not
+    local have want
+    want=$(cat "$1/KWIN-VERSION" 2>/dev/null) ; have=$(QT_LOGGING_RULES='*=false' timeout 10 kwin_wayland --version 2>/dev/null | awk '$1 == "kwin" {print $2}')
+    [ "$have" = "$want" ] || { echo "the frame is built for KWin ${want:-?}, here is ${have:-none}" ; return 1 ; }
+    [ -e "$PLUGINS/org.kde.breeze.so" ] || { echo "Breeze, the way back, isn't installed" ; return 1 ; }
+    # with virtio-gpu in place of Qubes' GUI daemon, dom0 is PVH and qubes' windows come to KWin by another way. Whether their label's
+    # colour comes with them isn't known yet; if not, a qube's window would have the frame of dom0's own.
+    have=$(cat "${CDE_GUEST_TYPE:-/sys/hypervisor/guest_type}" 2>/dev/null)
+    [ "${have:-PV}" = PV ] || { echo "dom0 is $have here, and it isn't checked yet that the frame gets the colours of the qubes' labels" ; return 1 ; }
+    ls "$HOME"/.local/share/qubes-kde/*.colors >/dev/null 2>&1 || { echo "Qubes' label colours for KDE are missing (~/.local/share/qubes-kde)" ; return 1 ; }
+}
+no_frame() { echo "$1" > "$STATE/no-frame" ; theme frame off ; }
+frame_on() {
+    local why
+    why=$(frame_fits "$US/frame") || { no_frame "$why" ; echo "Window frames stay KDE's: $why." ; return 0 ; }
+    cmp -s "$US/frame/$SO" "$PLUGINS/$SO" || { no_frame "the plugin isn't in KWin's folder" ; echo "Window frames stay KDE's: the plugin isn't in KWin's folder." ; return 0 ; }
+    [ ! -e "$STATE/no-frame" ] || mv "$STATE/no-frame" "$STATE/no-frame-before" ; theme frame on
+}
+gate() {            # before KWin starts, at every login
+    local why
+    [ -e "$ON" ] || return 0
+    if [ -e "$STATE/frame-starting" ] ; then
+        mv "$STATE/frame-starting" "$STATE/frame-failed" ; no_frame "KWin ended soon after the last login with it. To try again: cde-desktop off, then on" ; return 0
+    fi
+    [ ! -e "$STATE/frame-failed" ] || return 0
+    if why=$(frame_fits "$US/frame") && why="the plugin isn't in KWin's folder" && cmp -s "$US/frame/$SO" "$PLUGINS/$SO" ; then
+        [ ! -e "$STATE/no-frame" ] || { mv "$STATE/no-frame" "$STATE/no-frame-before" ; theme frame on ; }
+        touch "$STATE/frame-starting"
+    else no_frame "$why" ; fi
+}
+login() {           # a service of each session: KWin has lasted with the frame
+    local p ; p=$(kwin_pid)
+    lasted() { [ -e "/proc/$p" ] && [ -e "$STATE/frame-starting" ] && mv "$STATE/frame-starting" "$STATE/frame-lasted" ; exit 0 ; }
+    trap lasted TERM
+    [ ! -e "$STATE/no-frame" ] || cmp -s "$STATE/no-frame" "$STATE/no-frame-told" || { sleep 8 & wait $! ; say "Window frames are KDE's: $(cat "$STATE/no-frame")." ; cp "$STATE/no-frame" "$STATE/no-frame-told" ; }
+    sleep 15 & wait $! ; lasted
+}
+
+# ---------------------------------------------------------------- workspaces, as in the trial kit
+save_desktops() { bus --json=short get-property "${VDM[@]}" desktops > "$STATE/desktops" && bus --json=short get-property "${VDM[@]}" current > "$STATE/current" \
+    && awk '/^\[/ {on = $0 == "[Desktops]"} on' "$HOME/.config/kwinrc" > "$STATE/kwinrc-desktops" ; }
+desktops_back() {   # take out the desktops that the panel added; KWin moves their windows to another one
+    local x
+    [ -s "$STATE/desktops" ] && [ -s "$STATE/current" ] || return 0
+    if kwin_answers ; then
+        bus set-property "${VDM[@]}" current s "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["data"])' "$STATE/current")"
+        bus --json=short get-property "${VDM[@]}" desktops | python3 -c '
+import json, sys
+old = {d[1] for d in json.load(open(sys.argv[1]))["data"]}
+print("\n".join(d[1] for d in json.load(sys.stdin)["data"] if d[1] not in old))' "$STATE/desktops" | while read -r x ; do
+            [ -z "$x" ] || { bus call "${VDM[@]}" removeDesktop s "$x" < /dev/null >/dev/null ; echo "$x" >> "$STATE/extra" ; } ; done
+        # KWin leaves a tiling entry in its file for each desktop that was ever there
+        if [ -s "$STATE/extra" ] ; then
+            sleep 1 ; awk 'NR == FNR {extra[$1]; next} /^\[/ {on = 1; for (x in extra) if (index($0, "[Tiling][" x "]") == 1) on = 0} on' \
+                "$STATE/extra" "$HOME/.config/kwinrc" > "$STATE/kwinrc" && [ -s "$STATE/kwinrc" ] && cp "$STATE/kwinrc" "$HOME/.config/kwinrc"
+        fi
+    else            # logged out: KWin has written its file and is gone
+        # the added desktops are those that the saved list doesn't have; the old list goes where the new one was
+        awk -F= 'NR == FNR {saved = saved $0 "\n"; if (/^Id_/) old[$2]; next} /^\[/ {d = $0 == "[Desktops]"} d && /^Id_/ && !($2 in old) {print $2}' \
+            "$STATE/kwinrc-desktops" "$HOME/.config/kwinrc" >> "$STATE/extra"
+        awk 'FILENAME == ARGV[1] {extra[$1]; next} FILENAME == ARGV[2] {saved = saved $0 "\n"; next}
+            /^\[/ {on = 1; for (x in extra) if (index($0, "[Tiling][" x "]") == 1) on = 0; if ($0 == "[Desktops]") {printf "%s", saved; saved = ""; on = 0}}
+            on; END {printf "%s", saved}' "$STATE/extra" "$STATE/kwinrc-desktops" "$HOME/.config/kwinrc" > "$STATE/kwinrc" \
+            && [ -s "$STATE/kwinrc" ] && cp "$STATE/kwinrc" "$HOME/.config/kwinrc"
+    fi
+    mv "$STATE/desktops" "$STATE/desktops-before"
+}
+
+# ---------------------------------------------------------------- on and off
+widgets() { local w ; for w in "${WIDGETS[@]}" ; do user try-restart "qubes-widget@qui-$w" 2>/dev/null ; done ; true ; }
+tray_taken() { PYTHONPATH="$(cat "$US/modules")" DISPLAY=$(user show-environment | sed -n 's/^DISPLAY=//p') \
+    XAUTHORITY=$(user show-environment | sed -n 's/^XAUTHORITY=//p') python3 -B -c '
+import sys, Xlib.display
+d = Xlib.display.Display() ; o = d.get_selection_owner(d.intern_atom("_NET_SYSTEM_TRAY_S%d" % d.get_default_screen()))
+sys.exit(not o)' 2>/dev/null ; }
+notes_taken() { bus call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications GetServerInformation 2>/dev/null | grep -q '"CDE' ; }
+
+switch_on() {
+    local n i
+    [ -s "$STATE/desktops" ] || save_desktops || { echo "could not save the present workspaces" ; return 1 ; }
+    n=$(python3 -c 'import json, sys; n = len(json.load(open(sys.argv[1]))["data"]); print(max(6, n + n % 2))' "$STATE/desktops")
+    sed -i "s/^nworkspaces:.*/nworkspaces: $n/" "$HOME/.config/CdePanel/config"
+    [ ! -e "$STATE/frame-failed" ] || mv "$STATE/frame-failed" "$STATE/frame-failed-before"
+    theme keep || { echo "could not save the present settings" ; return 1 ; }
+    touch "$ON" ; frame_on
+    user stop "${PLASMA[@]}" ; user reset-failed "${MINE[@]}" 2>/dev/null ; user start cde-helper cde-panel || { echo "the panel doesn't start" ; return 1 ; }
+    for i in $(seq 60) ; do tray_taken && break ; sleep 0.5 ; done ; tray_taken || { echo "the panel doesn't take the tray icons" ; return 1 ; }
+    for i in $(seq 20) ; do notes_taken && break ; sleep 0.5 ; done ; notes_taken || { echo "notifications don't work" ; return 1 ; }
+    widgets         # so that they take the CDE icons
+}
+switch_off() {      # safe to repeat
+    [ ! -e "$ON" ] || mv "$ON" "$STATE/was-on"
+    user stop cde-panel cde-helper 2>/dev/null
+    for _ in $(seq 60) ; do kwin_answers && break ; session || break ; sleep 0.5 ; done
+    [ ! -e "$HOME/.local/share/cde-qubes/backup/kde-settings.json" ] || theme back
+    desktops_back
+    [ ! -e "$STATE/frame-starting" ] || mv "$STATE/frame-starting" "$STATE/frame-lasted"
+    if session ; then
+        user reset-failed "${PLASMA[@]}" 2>/dev/null        # it counts quick restarts
+        user start "${PLASMA[@]}" || { sleep 3 ; user start "${PLASMA[@]}" ; } ; widgets
+    fi
+}
+stopped() {         # after the panel ended. 0: somebody quit it, or the session is closing
+    [ "${EXIT_CODE:-}${EXIT_STATUS:-}" = exited0 ] || return 0
+    user start --no-block cde-fallback
+}
+fallback() {        # the panel was quit, or failed three times
+    local p ; p=$(kwin_pid) ; sleep 3
+    [ -e "$ON" ] && [ -n "$p" ] && [ -e "/proc/$p" ] && session || { echo "the session is closing" ; return 0 ; }
+    case "$(user show -p ActiveState --value cde-panel)" in active|activating) echo "the panel runs again" ; return 0 ;; esac
+    switch_off ; say "The CDE panel ended, so KDE's own look is back. To switch it on again: ~/.local/share/cde-desktop/cde-desktop on"
+}
+
+# ---------------------------------------------------------------- files
+modules() {         # FOLDER: the Python modules that dom0 lacks come from the kit and are used by the panel only. Prints their folders.
+    local m path=""
+    python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' || return 1
+    for m in "$1"/modules/* ; do      # one folder for each module; dom0's own one is better: it gets updates
+        python3 -c "import $(basename "$m")" 2>/dev/null || path="$path:$m"
+    done
+    PYTHONPATH="${path#:}" QT_QPA_PLATFORM=offscreen python3 -B -c '
+import yaml, xdg.DesktopEntry, Xlib.display, PIL.Image
+from PyQt5 import QtCore, QtDBus, QtWidgets
+a = QtWidgets.QApplication([]) ; QtWidgets.QLabel("x").sizeHint()' >&2 || return 1
+    echo "${path#:}"
+}
+unpack_modules() { [ -e "$HERE/python/complete" ] || { mkdir -p "$HERE/python" && tar -C "$HERE/python" -xJf "$HERE/python.tar.xz" && touch "$HERE/python/complete" ; } ; }
+check() {
+    local c x why
+    ( cd "$HERE" && sha256sum --quiet -c SHA256SUMS ) || fail "the kit isn't complete or not the one that was tested. Nothing changed."
+    for c in python3 busctl systemctl pgrep gtk-launch tar xz awk cmp fc-cache sudo ; do command -v $c >/dev/null || fail "$c is missing. Nothing changed." ; done
+    [ ! -e "$US" ] || fail "it is installed already: ~/.local/share/cde-desktop/cde-desktop status. Nothing changed."
+    [ ! -e "$HOME/.local/share/cde-panel-trial" ] || fail "the panel's trial is on; first, in its folder: ./cde-panel back. Nothing changed."
+    [ ! -e /run/cde-frame ] && [ ! -e "$HOME/.cde-frame-old-settings" ] || fail "the frame's trial is on; first, in its folder: ./cde-frame back. Nothing changed."
+    for x in "${OURS[@]}" ; do [ ! -e "$HOME/$x" ] || fail "~/$x exists: CDE is installed already. Nothing changed." ; done
+    [ ! -e "$PLUGINS/$SO" ] || fail "$PLUGINS/$SO exists already. Nothing changed."
+    [ -n "$(kwin_pid)" ] || fail "no KWin Wayland session runs for this user. Nothing changed."
+    user --quiet is-active plasma-plasmashell || fail "Plasma's panel isn't the service plasma-plasmashell here, so it couldn't be brought back. Nothing changed."
+    user cat plasma-core.target plasma-kwin_wayland.service >/dev/null 2>&1 || fail "Plasma isn't started by systemd here. Nothing changed."
+    user show-environment | grep -q '^DISPLAY=' || fail "the session has no X server (XWayland). Nothing changed."
+    [ "$(df --output=avail -k "$HOME" | tail -1)" -gt 400000 ] || fail "less than 400 MB free. Nothing changed."
+    unpack_modules && modules "$HERE/python" > /dev/null || fail "the panel's Python modules don't work here. Nothing changed."
+    if why=$(frame_fits "$HERE/frame") ; then echo "KWin, Plasma, the panel's Python modules and the way back: fine."
+    else echo "Plasma, the panel's Python modules and the way back: fine. Without the window frame: $why." ; fi
+}
+place() {           # our files into the home folder. Files that exist stay as they are; the list has those that are ours.
+    local f t="$STATE/new"
+    mkdir -p "$t" && tar -C "$t" -xJf "$HERE/home.tar.xz" || return 1
+    grep -rlI -e '@HOME@' -e '@MODULES@' "$t" | while read -r f ; do sed -i "s|@HOME@|$HOME|g; s|@MODULES@|$(cat "$US/modules")|g" "$f" ; done
+    for f in "${OURS[@]}" .local/share/icons/{NsCDE,cde} ; do       # whole folders first
+        [ -e "$t/$f" ] && [ ! -e "$HOME/$f" ] && mkdir -p "$(dirname "$HOME/$f")" && mv -T "$t/$f" "$HOME/$f" && echo "$f" >> "$STATE/files"
+    done
+    ( cd "$t" && find . ! -type d -printf '%P\n' ) | while read -r f ; do
+        [ -e "$HOME/$f" ] || [ -L "$HOME/$f" ] && continue
+        echo "$f" >> "$STATE/files" ; mkdir -p "$(dirname "$HOME/$f")" && mv "$t/$f" "$HOME/$f"
+    done
+    fc-cache "$HOME/.local/share/fonts" 2>/dev/null
+    user daemon-reload && user --quiet enable "${MINE[@]}"
+}
+put_away() {        # all of it into one folder; nothing is deleted
+    local x old
+    user --quiet disable "${MINE[@]}" 2>/dev/null
+    for x in "${OURS[@]}" .local/share/color-schemes/CDE.colors ; do [ ! -e "$HOME/$x" ] || { mkdir -p "$STATE/old/$(dirname "$x")" && mv -T "$HOME/$x" "$STATE/old/$x" ; } ; done
+    [ ! -e "$STATE/files" ] || while read -r x ; do
+        [ ! -e "$HOME/$x" ] && [ ! -L "$HOME/$x" ] || { mkdir -p "$STATE/old/$(dirname "$x")" && mv -T "$HOME/$x" "$STATE/old/$x" ; }
+    done < "$STATE/files"
+    [ ! -e "$PLUGINS/$SO" ] || sudo mv "$PLUGINS/$SO" "$STATE/" || echo "could not move $PLUGINS/$SO away; KWin doesn't use it any more"
+    user daemon-reload ; fc-cache "$HOME/.local/share/fonts" 2>/dev/null
+    old="$HOME/.local/share/cde-desktop-old-$(date +%Y%m%d-%H%M%S)" ; mv -T "$US" "$old" && echo "Its files are in $old; you may delete that folder."
+}
+undo() { trap - INT TERM HUP ; switch_off ; put_away ; fail "$* Went back." ; }
+installed() { [ -e "$STATE/installed" ] || fail "it isn't installed" ; }
+
+case "${1:-}" in
+check) check ;;
+install)
+    check ; trap 'undo "Stopped."' INT TERM HUP
+    mkdir -p "$STATE" && cp "$HERE/cde-desktop" "$US/" && cp -r "$HERE/python" "$US/python" && cp -r "$HERE/frame" "$US/frame" && : > "$STATE/files" \
+        && modules "$US/python" > "$US/modules" 2>/dev/null || undo "Could not copy the files."
+    place || undo "Could not put the files in place."
+    if frame_fits "$US/frame" >/dev/null ; then sudo install -m 644 "$US/frame/$SO" "$PLUGINS/$SO" || echo "No sudo, so the window frames stay KDE's." ; fi
+    why=$(switch_on) || undo "$why." ; [ -z "$why" ] || echo "$why"
+    touch "$STATE/installed" ; trap - INT TERM HUP
+    echo "The CDE look is on, and will be at every login. Programs that are open may need a restart to follow. Back to KDE's: ~/.local/share/cde-desktop/cde-desktop off" ;;
+on)
+    installed ; [ ! -e "$ON" ] || fail "it is on already" ; session || fail "log in first"
+    why=$(switch_on) || { switch_off ; fail "$why. Went back." ; } ; [ -z "$why" ] || echo "$why" ; echo "The CDE look is on." ;;
+off)
+    installed ; [ -e "$ON" ] || fail "it is off already"
+    switch_off ; user --quiet is-active plasma-plasmashell || fail "Plasma's panel doesn't start. Log out and in again"
+    echo "KDE's own look is back." ;;
+remove)
+    [ -e "$US" ] || fail "it isn't installed" ; switch_off ; put_away ;;
+status)
+    installed ; if [ -e "$ON" ] ; then echo "CDE is on." ; else echo "CDE is installed and off." ; exit 0 ; fi
+    for x in cde-panel cde-helper ; do echo "$x: $(user is-active $x)" ; done
+    if [ -e "$STATE/no-frame" ] ; then echo "window frame: KDE's, $(cat "$STATE/no-frame")" ; else echo "window frame: CDE's" ; fi ;;
+log) journalctl -q -b --user -o short-precise -u cde-panel -u cde-helper -u cde-login -u cde-fallback --no-pager | tail -n "${2:-200}" ;;
+# the rest is for the session's services
+gate) gate ;;
+login) login ;;
+stopped) stopped ;;
+fallback) fallback ;;
+wait) for _ in $(seq 120) ; do kwin_answers && exit 0 ; sleep 0.25 ; done ; exit 1 ;;
+*) sed -n '2,14s/^# \{0,1\}//p' "$0" ; exit 2 ;;
+esac

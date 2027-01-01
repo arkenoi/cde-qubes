@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""CDE-style 22x22 tray icons for Liteqube's lq-tray: WiFi, Tor, VPN and sound. Same palette and light (top left, black outline,
+"""CDE-style 22x22 tray icons for Liteqube's lq-tray: WiFi, cable, Tor, VPN and sound. Same palette and light (top left, black outline,
 no anti-aliasing) as cde-tray-icons.py in arkenoi/cde-qubes, whose drawing helpers it uses.
 
     python3 -I liteqube-tray-icons.py CDE-TRAY-ICONS.PY OUTDIR    writes OUTDIR/NAME.xpm for lq-tray's `pictures=`
@@ -62,6 +62,18 @@ def wifi(bars, light, lit=('white', 'g2')):
     lamp = {(x, y): light for x in range(9, 13) for y in range(17, 21) if (x, y) not in ((9, 17), (12, 17), (9, 20), (12, 20))}
     put(t, lamp)
     t.px(10, 18, 'white' if light != 'g5' else 'g3')
+    return t
+
+
+def socket():
+    """a network socket for a cable, its contacts lit: the cable carries the connection"""
+    t = Tiny()
+    cells = {(x, y): 'white' if (x == 1 or y == 2) and x < 20 and y < 19 else 'g5' if x == 20 or y == 19 else 'g2' for x in range(1, 21) for y in range(2, 20)}
+    put(t, cells)
+    t.pts([(0, 1), (21, 1), (0, 20), (21, 20)], 'black')
+    for x0, x1, y0, y1 in ((4, 18, 5, 13), (7, 15, 13, 15), (9, 13, 15, 17)):
+        t.pts([(x, y) for x in range(x0, x1) for y in range(y0, y1)], 'black')
+    t.pts([(x, y) for x in (6, 9, 12, 15) for y in range(6, 10)], 'lime')
     return t
 
 
@@ -154,6 +166,7 @@ ICONS = {
     'wifi-2': lambda: wifi(1, 'lime'),
     'wifi-3': lambda: wifi(2, 'lime'),
     'wifi-4': lambda: wifi(3, 'lime'),
+    'wired': socket,
     'tor-unknown': lambda: question(onion(0, False)),
     'tor-inactive': lambda: onion(0, False),                        # its qube is off
     'tor-down': lambda: off(onion(0, False)),

@@ -112,6 +112,7 @@ widgets() { local w ; for w in "${WIDGETS[@]}" ; do user try-restart "qubes-widg
 
 undo() {        # by the guard, or by `back` and a failed `try` after the guard was stopped. Safe to repeat.
     user stop "$(panel)" "$(helper)" 2>/dev/null
+    rescue_icons
     # after a crash KDE starts a new KWin; Plasma's panel needs one that answers
     for _ in $(seq 60) ; do desktops get-property "${VDM[@]}" count >/dev/null 2>&1 && break ; user --quiet is-active graphical-session.target || break ; sleep 0.5 ; done
     desktops_back
@@ -131,6 +132,8 @@ service() {     # NAME COMMAND...: a service of the session, so that it has the 
         --setenv=PYTHONPATH="$MODULES" --setenv=QT_QPA_PLATFORM=xcb --setenv=GDK_BACKEND=x11 \
         --setenv=XDG_CURRENT_DESKTOP=KDE --working-directory="$HOME/.themes/cdetheme/scripts" "$@"
 }
+rescue_icons() { PYTHONPATH="$(cat "$STATE/modules" 2>/dev/null)" DISPLAY=$(user show-environment | sed -n 's/^DISPLAY=//p') XAUTHORITY=$(user show-environment | sed -n 's/^XAUTHORITY=//p') \
+    timeout 5 python3 -B "$HOME/.themes/cdetheme/scripts/TrayRescue.py" 2>/dev/null ; true ; }      # of a panel that crashed
 tray_taken() { PYTHONPATH="$MODULES" DISPLAY=$(user show-environment | sed -n 's/^DISPLAY=//p') \
     XAUTHORITY=$(user show-environment | sed -n 's/^XAUTHORITY=//p') python3 -B -c '
 import sys, Xlib.display
@@ -150,6 +153,7 @@ try)
     place || give_up "Could not put the files in place."
     n=$(python3 -c 'import json, sys; n = len(json.load(open(sys.argv[1]))["data"]); print(max(6, n + n % 2))' "$STATE/desktops")
     sed -i "s/^nworkspaces:.*/nworkspaces: $n/" "$HOME/.config/CdePanel/config"
+    echo "$MODULES" > "$STATE/modules"
     sudo systemd-run --quiet --collect --unit=cde-panel-guard --uid="$(id -u)" --gid="$(id -g)" \
         bash "$STATE/cde-panel" guard "$(kwin_pid)" "$S" || give_up "Could not start the guard."
     for _ in $(seq 25) ; do [ -e "$STATE/guard-ready" ] && break ; sleep 0.2 ; done

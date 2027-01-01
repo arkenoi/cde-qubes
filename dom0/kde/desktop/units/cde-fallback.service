@@ -1,0 +1,6 @@
+[Unit]
+Description=KDE's own look after the CDE panel ended
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/cde-desktop/cde-desktop fallback
