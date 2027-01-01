@@ -1,0 +1,27 @@
+name: CDE frame for KWin
+on:
+  push:
+    branches: [main]
+    paths: ["dom0/kde/frame/**", ".github/workflows/kde-frame.yml"]
+  pull_request:
+    paths: ["dom0/kde/frame/**", ".github/workflows/kde-frame.yml"]
+permissions:
+  contents: read
+jobs:
+  fedora41:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: git clone -q --depth 1 https://github.com/QubesOS/qubes-desktop-linux-kde "$RUNNER_TEMP/qk"
+      - name: a Fedora 41 with systemd
+        run: |
+          mkdir out
+          docker run -d --name f41 --privileged -v "$PWD/dom0/kde/frame:/kit:ro" -v "$PWD/out:/out" \
+            -v "$RUNNER_TEMP/qk/qubes-generate-color-palette:/gen:ro" fedora:41 sh -c 'dnf -q -y install systemd && exec /usr/lib/systemd/systemd'
+          for i in $(seq 60); do docker exec f41 test -d /run/systemd/system 2>/dev/null && break; sleep 2; done
+          docker exec f41 sh -c 'timeout 60 systemctl is-system-running --wait' || true
+      - run: docker exec f41 /kit/test/fedora.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: cde-frame, path: out, retention-days: 30}

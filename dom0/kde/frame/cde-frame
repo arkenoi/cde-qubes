@@ -1,0 +1,137 @@
+#!/bin/bash
+# cde-frame: try the Motif window frame in dom0's KDE session, and go back.
+#   cde-frame check     is everything here that it needs? Changes nothing.
+#   cde-frame try [S]   switch it on. After S seconds (default 120) it goes back by itself.
+#   cde-frame keep      no more clock: it stays until you log out or restart
+#   cde-frame back      switch back and remove everything
+# Run it as dom0's user, not as root. During a trial a guard runs as root (cde-frame-guard): it goes back when the
+# time is over and when KWin ends for any reason, a crash included.
+# The plugin itself lies in /run, which is empty after a restart: then KWin takes its usual frame, Breeze.
+set -u ; export LC_ALL=C.UTF-8
+HERE="$(cd "$(dirname "$0")" && pwd)" ; SELF="$HERE/$(basename "$0")"
+RUN=/run/cde-frame ; SO=org.kde.cdeframe.so
+PLUGINS="${CDE_PLUGINS:-/usr/lib64/qt6/plugins/org.kde.kdecoration3}"
+# file, group, key, value during the trial. The last two give dom0's own windows CDE's blue-grey, which no label has.
+SETTINGS=(
+    "kwinrc|org.kde.kdecoration2|library|org.kde.cdeframe"
+    "kwinrc|org.kde.kdecoration2|theme|"
+    "kwinrc|org.kde.kdecoration2|ButtonsOnLeft|M"
+    "kwinrc|org.kde.kdecoration2|ButtonsOnRight|IA"
+    "kwinrc|org.kde.kdecoration2|CloseOnDoubleClickOnMenu|true"
+    "kdeglobals|WM|activeBackground|174,178,195"
+    "kdeglobals|WM|activeForeground|0,0,0"
+)
+fail() { echo "cde-frame: $*" >&2 ; exit 1 ; }
+
+as_user() {     # the guard is root, the settings are the user's
+    if [ "$(id -u)" = "$OWNER" ] ; then "$@" ; else runuser -u "$(id -nu "$OWNER")" -- "$@" ; fi
+}
+kwin_pid() { pgrep -u "$OWNER" -x 'kwin_wayland|kwin_x11' | head -1 ; }
+kwin() { as_user timeout 10 busctl --user call org.kde.KWin /KWin org.kde.KWin "$@" ; }
+loaded() { kwin supportInformation | grep -q 'Plugin: org.kde.cdeframe' ; }
+ask_kwin() { kwin reconfigure >/dev/null ; }
+session() {
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$OWNER}"
+    export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+}
+
+check() {
+    local have want
+    want=$(cat "$HERE/KWIN-VERSION") ; have=$(kwin_wayland --version 2>/dev/null | awk '{print $2}')
+    [ "$have" = "$want" ] || fail "this plugin is for KWin $want, here is ${have:-none}. Nothing changed."
+    ( cd "$HERE" && sha256sum --quiet -c SHA256SUMS ) || fail "the plugin isn't the file that was tested. Nothing changed."
+    [ -e "$PLUGINS/org.kde.breeze.so" ] || fail "KWin's usual frame, Breeze, isn't installed: no way back. Nothing changed."
+    for c in kreadconfig6 kwriteconfig6 busctl systemd-run pgrep runuser ; do command -v $c >/dev/null || fail "$c is missing. Nothing changed." ; done
+    findmnt -no OPTIONS -T /run | grep -qw noexec && fail "/run doesn't allow programs. Nothing changed."
+    [ -n "$(kwin_pid)" ] || fail "no KWin runs for this user. Nothing changed."
+    ls "${XDG_DATA_HOME:-$HOME/.local/share}"/qubes-kde/*.colors >/dev/null 2>&1 \
+        || fail "Qubes' label colours for KDE are missing (~/.local/share/qubes-kde). Nothing changed."
+    echo "KWin $have, plugin and way back: fine."
+}
+
+own() {         # FILE GROUP KEY: the value in the user's own file, or "-". Not kreadconfig6: that also tells KDE's defaults.
+    [ -f "$CONFIG/$1" ] || { echo "-" ; return ; }
+    awk -v g="[$2]" -v k="$3=" '/^\[/ {on = $0 == g} on && index($0, k) == 1 {print substr($0, length(k) + 1); found = 1; exit}
+        END {if (!found) print "-"}' "$CONFIG/$1"
+}
+unset_key() {   # FILE GROUP KEY: take the line out. Not kwriteconfig6 --delete: that can also hide KDE's default.
+    local new="$CONFIG/.$1.cde-frame"
+    as_user awk -v g="[$2]" -v k="$3=" '/^\[/ {on = $0 == g} !(on && index($0, k) == 1)' "$CONFIG/$1" | as_user tee "$new" >/dev/null
+    [ -s "$new" ] && as_user cp "$new" "$CONFIG/$1" ; as_user rm -f "$new"
+    # what kwriteconfig6 --notify sends, so that KWin reads the file again
+    as_user busctl --user emit "/$1" org.kde.kconfig.notify ConfigChanged 'a{saay}' 1 "$2" 1 \
+        "${#3}" $(printf %s "$3" | od -An -v -tu1)
+}
+save() {        # what the settings are now; "-" means not set by the user
+    local f g k v
+    for s in "${SETTINGS[@]}" ; do
+        IFS='|' read -r f g k v <<< "$s"
+        echo "$f|$g|$k|$(own "$f" "$g" "$k")"
+    done
+}
+write() {       # lines as in SETTINGS, from standard input
+    local f g k v
+    while IFS='|' read -r f g k v ; do
+        if [ "$v" = "-" ] ; then unset_key "$f" "$g" "$k" </dev/null
+        else as_user kwriteconfig6 --notify --file "$f" --group "$g" --key "$k" "$v" </dev/null ; fi
+    done
+}
+
+stop_guard() { sudo systemctl stop cde-frame-guard 2>/dev/null ; }
+
+back() {        # also run by the guard, as root; then PID is the KWin that was there at the start
+    sudo rm -f "$PLUGINS/$SO"
+    if [ -s "$OLD" ] ; then write < "$OLD" && rm -f "$OLD" ; fi
+    if [ -n "${PID:-}" ] && [ ! -e "/proc/$PID" ] ; then      # the guard, after KWin ended: a new one may still be starting
+        for _ in $(seq 20) ; do [ -n "$(kwin_pid)" ] && ask_kwin 2>/dev/null && break ; sleep 0.5 ; done
+    elif ! ask_kwin && [ -n "${PID:-}" ] ; then
+        echo "KWin doesn't answer, so it is ended; KDE starts it again" ; kill -KILL "$PID"
+    fi
+    sudo rm -rf "$RUN"
+}
+
+PID=""
+set_owner() {   # nothing inherited is used here: the guard, a system service, has no HOME
+    OWNER=$1 ; HOME=$(getent passwd "$OWNER" | cut -d: -f6) ; CONFIG="$HOME/.config" ; OLD="$HOME/.cde-frame-old-settings" ; export HOME
+}
+give_up() { stop_guard ; back ; fail "$* Went back." ; }
+
+[ "${1:-}" = guard ] || { set_owner "$(id -u)" ; session ; }
+case "${1:-}" in
+check) check ;;
+try)
+    [ "$OWNER" != 0 ] || fail "run it as dom0's user, not as root"
+    check
+    [ ! -e "$RUN" ] || fail "a trial is running already; first: cde-frame back"
+    [ -s "$OLD" ] || save > "$OLD"
+    sudo mkdir -p "$RUN" && sudo cp "$HERE/$SO" "$SELF" "$RUN/" && sudo chmod -R a+rX "$RUN" && sudo ln -sfn "$RUN/$SO" "$PLUGINS/$SO" \
+        || give_up "Could not put the plugin in place."
+    sudo systemd-run --quiet --collect --unit=cde-frame-guard --setenv=CDE_PLUGINS="$PLUGINS" \
+        bash "$RUN/$(basename "$SELF")" guard "$OWNER" "$(kwin_pid)" "${2:-120}" "$XDG_RUNTIME_DIR" "$DBUS_SESSION_BUS_ADDRESS" \
+        || give_up "Could not start the guard."
+    # no setting is touched before the guard has said that it can do its work, and runs
+    for _ in $(seq 20) ; do [ -e "$RUN/guard-ready" ] && break ; sleep 0.2 ; done
+    { [ -e "$RUN/guard-ready" ] && sleep 1 && sudo systemctl --quiet is-active cde-frame-guard ; } || give_up "The guard doesn't run."
+    printf '%s\n' "${SETTINGS[@]}" | write
+    ask_kwin ; sleep 2
+    loaded || give_up "KWin didn't load the plugin."
+    echo "The Motif frame is on. It goes back by itself in ${2:-120} seconds at most; to stop the clock: cde-frame keep" ;;
+keep)
+    [ -e "$RUN/$SO" ] || fail "no trial is running"
+    sudo touch "$RUN/keep" ; echo "It stays until you log out or restart. To go back: cde-frame back" ;;
+back)
+    stop_guard
+    back ; sleep 2
+    if [ -e "$RUN" ] || [ -L "$PLUGINS/$SO" ] ; then fail "could not remove $RUN and $PLUGINS/$SO: needs sudo"
+    elif loaded ; then fail "KWin still draws with the plugin. Log out and in again." ; else echo "Back to the usual frame; nothing is left." ; fi ;;
+guard)          # OWNER KWIN-PID SECONDS RUNTIME-DIR BUS, as a system service
+    set_owner "$2" ; PID=$3 ; export XDG_RUNTIME_DIR=$5 DBUS_SESSION_BUS_ADDRESS=$6 ; end=$((SECONDS + $4))
+    # can it do its work? It needs the old settings, and KWin has to answer it
+    [ -s "$OLD" ] && [ -d "$CONFIG" ] && [ -e "/proc/$PID" ] && ask_kwin && touch "$RUN/guard-ready" || { echo "the guard can't work" ; exit 1 ; }
+    while sleep 0.5 ; do
+        [ -e "/proc/$PID" ] || { echo "KWin ended" ; break ; }
+        [ -e "$RUN/keep" ] || [ $SECONDS -lt $end ] || { echo "time is over" ; break ; }
+    done
+    back ;;
+*) sed -n '2,9s/^# \{0,1\}//p' "$0" ; exit 2 ;;
+esac

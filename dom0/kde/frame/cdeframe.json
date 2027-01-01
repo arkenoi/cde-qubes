@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "CDE window frame in the colour dom0 gives each qube",
+        "EnabledByDefault": false,
+        "Name": "CDE"
+    },
+    "org.kde.kdecoration3": {
+        "blur": false
+    }
+}
