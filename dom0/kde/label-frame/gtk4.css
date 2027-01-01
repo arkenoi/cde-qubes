@@ -1,0 +1,4 @@
+/* label-frame: dom0 draws the frame, so GTK 4 needn't leave room for shadows and round corners */
+window.csd, window.csd:backdrop, window.solid-csd, window.solid-csd:backdrop { box-shadow: none; margin: 0; outline: none; border-radius: 0; }
+popover > contents, popover.menu > contents { box-shadow: none; border-radius: 0; margin: 0; }
+/* label-frame: end */

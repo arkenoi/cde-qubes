@@ -1,0 +1,4 @@
+/* label-frame: dom0 draws the frame, so GTK 3 needn't leave room for shadows and round corners */
+decoration, decoration:backdrop, .popup decoration, .popup decoration:backdrop, .csd.popup decoration, .solid-csd decoration { box-shadow: none; margin: 0; border: none; border-radius: 0; }
+headerbar, .titlebar, window, menu, .menu, .context-menu { border-radius: 0; box-shadow: none; }
+/* label-frame: end */

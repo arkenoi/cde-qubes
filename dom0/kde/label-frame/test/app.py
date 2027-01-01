@@ -1,20 +1,56 @@
 """app.py KIND TITLE: a window as programs in a qube open it. It writes "NAME W H" at each new size.
-KIND: gtk3, bar (GTK 3 with a title bar of its own), gtk4 (with a menu open), qt, garbage (talks nonsense after its window is up)"""
+KIND: gtk3, full (GTK 3, wants the full screen), bar (GTK 3 with a title bar of its own), gtk4 (with a menu open), qt,
+number (KWin's number for the palettes), offers (lists what it is offered), palette (asks for KDE's palettes, to choose its colour), garbage (talks nonsense),
+escape (draws out of its window: magenta around what it says is the window, cyan above its corner; after 4 s cyan beyond a window that became small)"""
 import os
 import socket
 import struct
 import sys
+import time
 
 kind, title = sys.argv[1:3]
 def size(w, h):
     print(title, w, h, flush=True)
 
-if kind in ('gtk3', 'bar'):
+def escape(s, offers):
+    U = lambda *v: struct.pack('=%di' % len(v), *v)
+    def say(obj, code, body=b'', fd=None):
+        m = struct.pack('=II', obj, len(body) + 8 << 16 | code) + body
+        s.sendmsg([m], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, struct.pack('i', fd))] if fd else [])
+    def bind(name, new):
+        t = name.encode() + b'\0'
+        say(2, 0, U(offers[name], len(t)) + t + b'\0' * (-len(t) % 4) + U(1, new))
+    compositor, shm, sub, base, pool, large, cyan, small, window, xdg, top, part, place = range(4, 17)
+    for name, new in (('wl_compositor', compositor), ('wl_shm', shm), ('wl_subcompositor', sub), ('xdg_wm_base', base)):
+        bind(name, new)
+    fd = os.memfd_create('x')
+    os.write(fd, b'\xff\x00\xff\xff' * 120000 + b'\xff\xff\x00\xff' * 24000)
+    say(shm, 0, U(pool, 576000), fd)
+    for new, at, w, h in ((large, 0, 400, 300), (cyan, 480000, 200, 120), (small, 0, 120, 80)):
+        say(pool, 0, U(new, at, w, h, w * 4, 1))
+    say(compositor, 0, U(window)) ; say(base, 2, U(xdg, window)) ; say(xdg, 1, U(top)) ; say(top, 2, U(7) + b'escape\0\0')
+    say(xdg, 3, U(100, 100, 150, 100))          # "my window is only this part"
+    say(window, 6)
+    data = b''
+    while struct.pack('=II', xdg, 12 << 16) not in data:
+        data += s.recv(65536)
+    say(xdg, 4, data[data.index(struct.pack('=II', xdg, 12 << 16)) + 8:][:4])
+    say(compositor, 0, U(part)) ; say(sub, 1, U(place, part, window)) ; say(place, 1, U(-60, -70)) ; say(place, 5)
+    say(part, 1, U(cyan, 0, 0)) ; say(part, 2, U(0, 0, 999, 999)) ; say(part, 6)
+    say(window, 1, U(large, 0, 0)) ; say(window, 2, U(0, 0, 999, 999)) ; say(window, 6)
+    time.sleep(4)
+    say(place, 1, U(0, 0)) ; say(window, 1, U(small, 0, 0)) ; say(window, 2, U(0, 0, 999, 999)) ; say(window, 6)
+    s.settimeout(4)
+
+
+if kind in ('gtk3', 'bar', 'full'):
     import gi
     gi.require_version('Gtk', '3.0')
     from gi.repository import Gtk
     w = Gtk.Window(title=title)
     w.set_default_size(300, 160)
+    if kind == 'full':
+        w.fullscreen()
     if kind == 'bar':
         w.set_titlebar(Gtk.HeaderBar(title=title, show_close_button=True))
     w.add(Gtk.Label(label='the program'))
@@ -47,11 +83,36 @@ elif kind == 'qt':
     w.resize(300, 160)
     w.show()
     a.exec()
-elif kind == 'garbage':
+else:
     s = socket.socket(socket.AF_UNIX)
     s.connect(os.environ['WAYLAND_DISPLAY'])
-    s.sendall(struct.pack('=II', 77, 8 << 16 | 3))      # to an object that doesn't exist
-    s.settimeout(10)
-    while s.recv(4096):
-        pass
-    print(title, 'was hung up on', flush=True)
+    s.settimeout(3)
+    s.sendall(struct.pack('=III', 1, 12 << 16 | 1, 2) + struct.pack('=III', 1, 12 << 16, 3))        # get_registry, sync
+    data = b''
+    while struct.pack('=II', 3, 12 << 16) not in data:
+        data += s.recv(65536)
+    offers = {}
+    while len(data) >= 8 and struct.unpack_from('=I', data)[0] == 2:
+        size = struct.unpack_from('=I', data, 4)[0] >> 16
+        num, n = struct.unpack_from('=II', data, 8)
+        offers[data[16:16 + n - 1].decode()] = num
+        data = data[size:]
+    if kind == 'number':            # KWin's number for the palettes
+        sys.exit(print(offers['org_kde_kwin_server_decoration_palette_manager']))
+    print('\n'.join(sorted(offers)), flush=True)
+    what = b'org_kde_kwin_server_decoration_palette_manager\0'
+    what += b'\0' * (-len(what) % 4)
+    if kind == 'escape':
+        escape(s, offers)
+    elif kind == 'garbage':
+        s.sendall(struct.pack('=II', 77, 8 << 16 | 3))      # to an object that doesn't exist
+    elif kind == 'palette':
+        s.sendall(struct.pack('=IIII', 2, (24 + len(what)) << 16, int(title), 47) + what + struct.pack('=II', 1, 4))
+    try:
+        while s.recv(4096):
+            pass
+        print('was hung up on', flush=True)
+    except ConnectionError:
+        print('was hung up on', flush=True)
+    except TimeoutError:
+        print('still connected', flush=True)
