@@ -50,8 +50,9 @@ x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_
 lists() { x env XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=xcb PYTHONPATH="$(cat $D/modules):$H/.themes/cdetheme/scripts" python3 -B -c '
 import sys ; from PyQt5 import QtWidgets ; a = QtWidgets.QApplication([]) ; import WinTasks as W
 def k(): return [w for w in W.snapshot() if w.wid < 0 and "konsole" in (w.cls or "")][0]
-w = k() ; W.minimize(w.wid) ; h = k().hidden ; W.activate(w.wid) ; print(w.label(), h, k().hidden, W.active_window() == w.wid) ; sys.exit(not (h and not k().hidden))' ; }
-ok "the window list has native Wayland windows" lists
+print([(w.wid, w.cls) for w in W.snapshot()]) ; w = k() ; W.minimize(w.wid) ; h = k().hidden ; W.activate(w.wid) ; print(w.label(), h, k().hidden, W.active_window() == w.wid) ; sys.exit(not (h and not k().hidden))' ; }
+x env QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole --separate > "$O/konsole.log" 2>&1 & sleep 5
+ok "the window list has native Wayland windows" lists || tail -n 5 "$O/konsole.log"
 # the preview with virtio-gpu: no frame of ours unless label-frames is on and every such qube goes through it
 pvh() { as env CDE_PLUGINS="$CDE_PLUGINS" CDE_GUEST_TYPE=/tmp/pvh "$D/cde-desktop" recheck ; sleep 2 ; }
 host() { as env "WAYLAND_DISPLAY=$1" bash -c 'exec -a qubes-virtgpu-host python3 -c "import time ; time.sleep(60)"' & sleep 1 ; }
