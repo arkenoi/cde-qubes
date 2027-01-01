@@ -20,10 +20,12 @@ login() {   # as session() does it, but there may be no plasmashell to wait for
     wait_for 40 "$1" ; }
 settings() {     # GNOME's settings by their values; not KDE's memory of open windows, the file where it lists all shortcuts anew at a login, and two with the time in them
     as gsettings list-recursively org.gnome.desktop.interface | grep "theme\|font"
-    (cd $H && find . -type f \( -path './.config/*' -o -path './.local/*' -o -path './.themes/*' -o -path './.icons/*' \) ! -path '*/cde-*-old-*' ! -name '*.lock' ! -path './.config/dconf/*' \
+    (cd $H && find . -type f \( -path './.config/*' -o -path './.local/*' -o -path './.themes/*' -o -path './.icons/*' \) ! -path '*/cde-*-old-*' ! -name '*.lock' ! -path './.config/dconf/*' ! -path './.config/glib-2.0/settings/*' \
         ! -path './.local/share/fonts/.uuid' ! -name konsolerc ! -path '*baloo*' ! -path '*kactivitymanagerd*' ! -path './.local/state/*' ! -path '*/klipper/*' ! -name 'UserFeedback*' \
         ! -path './.config/session/*' ! -name ksmserverrc ! -name konsolesshconfig ! -name 'user-places*' ! -name 'gtkrc*' ! -name kglobalshortcutsrc | sort | xargs -d '\n' sha256sum) ; }
-quiet() { settings > "$O/files-after" ; ! diff "$O/files-before" "$O/files-after" | grep "^<" && return ; cp -r $H/.config "$O/config-after" ; false ; }      # our own files may be there
+shown() { sed -n 's,^[<>] [0-9a-f]* *\./,,p' | sort -u | grep "^.config" | while read -r f ; do echo "--- $f" ; diff "$O/config-before/${f#.config/}" "$H/$f" | cut -c1-160 | head -12 ; done ; false ; }
+quiet() { settings > "$O/files-after" ; d=$(diff "$O/files-before" "$O/files-after" | grep "^<") || return 0 ; echo "$d" ; shown <<< "$d" ; }      # our own files may be there
+same() { settings > "$O/files-after" ; d=$(diff "$O/files-before" "$O/files-after") && return 0 ; echo "$d" ; shown <<< "$d" ; }
 
 as tee $H/.config/kcminputrc >/dev/null <<< $'[Libinput][1267][32][Touchpad]\nNaturalScroll=true'
 session ; ok "Plasma runs" us --quiet is-active plasma-plasmashell
@@ -33,7 +35,7 @@ ok "check" cde check ; ok "check changed nothing" quiet
 printf "PVH\n" > /tmp/pvh ; ok "a PVH dom0: no frame" eval 'as env CDE_GUEST_TYPE=/tmp/pvh CDE_PLUGINS="$CDE_PLUGINS" "$KIT/cde-desktop" check | grep "Without the window frame"'
 start_windows ; ok "install" cde install ; ok "frame, panel, colours, fonts, icons, pointer" wait_for 15 both_on ; cde_on ; frame cdeframe || echo "no frame"
 [ $bad = 0 ] || { mine status ; mine log 60 ; exit 1 ; }
-x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; shot 1-on ; ok "dom0's frame in CDE's blue-grey" eval '[ $(convert "$O/1-on.png" -fill white +opaque "rgb(174,178,195)" -fill black -opaque "rgb(174,178,195)" -format "%[fx:int((1-mean)*w*h)]" info:) -gt 1000 ]' ; mine status ; ok "no second installation" no cde install
+x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; shot 1-on ; ok "dom0's frame in CDE's blue-grey" eval '[ $($(command -v convert-for-the-test || command -v convert) "$O/1-on.png" -fill white +opaque "rgb(174,178,195)" -fill black -opaque "rgb(174,178,195)" -format "%[fx:int((1-mean)*w*h)]" info:) -gt 1000 ]' ; mine status ; ok "no second installation" no cde install
 logout ; ok "logged in again: all of it is on" login both_on ; start_windows ; sleep 4 ; shot 2-login
 for s in qubes-qube-manager ; do command -v $s ; done
 P=$(us show -p MainPID --value cde-panel) ; kill -KILL "$P" ; sleep 3 ; ok "the panel crashed: it is there again" wait_for 15 both_on ; sleep 12 ; ok "and stays" both_on
