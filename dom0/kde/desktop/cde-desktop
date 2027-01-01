@@ -50,7 +50,7 @@ labels_come() {     # says why not
     kind=$(cat "${CDE_GUEST_TYPE:-/sys/hypervisor/guest_type}" 2>/dev/null)
     [ "${kind:-PV}" != PV ] || return 0
     user --quiet is-enabled label-frames 2>/dev/null || { echo "dom0 is $kind here, and the service label-frames, which gives virtio-gpu windows their label's colour, isn't on" ; return 1 ; }
-    for p in $(pgrep -u "$(id -u)" -f '^qubes-virtgpu-host') ; do
+    for p in $(pgrep -f '^([^ ]*/)?qubes-virtgpu-host') ; do
         tr '\0' '\n' 2>/dev/null < "/proc/$p/environ" | grep -q '^WAYLAND_DISPLAY=\(.*/\)\?label-frame-' || { [ -e "/proc/$p" ] || continue ; echo "a qube's virtio-gpu windows don't come through label-frames" ; return 1 ; }
     done
 }
