@@ -19,7 +19,7 @@ ok "back" kit back ; sleep 4 ; shot 4-back ; ok "Plasma's panel, 2 desktops, not
 ok "try for 5 seconds" kit try 5 ; ok "went back by itself" wait_for 25 plasma_on
 if [ -z "${SHORT:-}" ] ; then
 ok "try and keep" eval 'kit try 5 && kit keep' ; sleep 8 ; ok "still on" panel_on
-kill -KILL "$(us show -p MainPID --value "$(unit panel)")" ; ok "panel crashed: went back" wait_for 25 plasma_on
+XW=$(pgrep -u dom0 -x Xwayland) ; kill -KILL "$(us show -p MainPID --value "$(unit panel)")" ; ok "panel crashed: went back" wait_for 25 plasma_on ; ok "the X server lives on" [ "$XW" = "$(pgrep -u dom0 -x Xwayland)" ]
 ok "try again" kit try 600 ; K=$(pgrep -u dom0 -x kwin_wayland | head -1) ; kill -KILL "$K" ; ok "KWin crashed: a new one, and Plasma's panel" wait_for 40 plasma_on
 ok "try, then log out" kit try 600 ; as busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout >/dev/null
 put_away() { [ ! -e $H/.config/CdePanel ] && [ ! -e $H/.local/share/cde-panel-trial ] && ! systemctl --quiet is-active cde-panel-guard ; } ; ok "logged out: nothing of ours in place" wait_for 40 put_away

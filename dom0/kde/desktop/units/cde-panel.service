@@ -17,6 +17,8 @@ ExecStartPre=%h/.local/share/cde-desktop/cde-desktop wait
 ExecStart=/usr/bin/python3 -B cdepanel.py
 # the login picture waits for the desktop
 ExecStartPost=-/usr/bin/busctl --user --auto-start=no call org.kde.KSplash /KSplash org.kde.KSplash setStage s desktop
+# the tray icons of other programs are still in the dead panel, if it crashed
+ExecStopPost=-/usr/bin/timeout 5 /usr/bin/python3 -B TrayRescue.py
 ExecStopPost=-%h/.local/share/cde-desktop/cde-desktop stopped
 Restart=on-failure
 # only the last failure counts for OnFailure, not each one before a restart

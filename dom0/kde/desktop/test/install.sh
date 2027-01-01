@@ -15,9 +15,9 @@ both_on() { cde_on && frame cdeframe ; }
 parts() { us is-active cde-panel cde-helper plasma-plasmashell | tr '\n' ' ' ; echo "desktops $(count)" ; frame cdeframe || echo "not our frame" ; for v in "kdeglobals General ColorScheme" "kdeglobals General font" "kdeglobals Icons Theme" \
     "kcminputrc Mouse cursorTheme" "gtk-3.0/settings.ini Settings gtk-theme-name" ; do echo "  $v = $(value $v)" ; done
     x xprop -root _NET_NUMBER_OF_DESKTOPS _NET_SUPPORTING_WM_CHECK ; pgrep -u dom0 -a Xwayland ; env_of DISPLAY ; grep nworkspaces $H/.config/CdePanel/config
-    x xdotool set_num_desktops 5 ; sleep 2 ; echo "asked through X for 5: $(count)" ; x xdotool set_num_desktops 6 ; as journalctl --user -q -o short-precise -n 80 --no-pager | grep -v "Find icon\|Looking for" | cut -c1-200 | tail -40 ; false ; }
+    as journalctl --user -q -o short-precise -n 80 --no-pager | grep -v "Find icon\|Looking for\|Sticky\|udisks2\|not activatable" | cut -c1-200 | tail -40 ; false ; }
 all_on() { wait_for "$1" both_on || parts ; }
-kde_on() { us --quiet is-active plasma-plasmashell && ! us --quiet is-active cde-panel && [ "$(count)" = 2 ] && [ "$(owner)" = plasmashell ] && frame breeze ; }
+kde_on() { us --quiet is-active graphical-session.target && us --quiet is-active plasma-plasmashell && ! us --quiet is-active cde-panel && [ "$(count)" = 2 ] && [ "$(owner)" = plasmashell ] && frame breeze ; }
 gone() { [ ! -e "$D" ] && [ ! -e "$CDE_PLUGINS/org.kde.cdeframe.so" ] && ! grep -rqi cde-desktop $H/.config/systemd 2>/dev/null ; }
 logout() { as busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout >/dev/null ; for _ in $(seq 40) ; do pgrep -u dom0 -x kwin_wayland >/dev/null || break ; sleep 0.5 ; done ; sleep 2 ; us stop graphical-session.target
     for _ in $(seq 40) ; do us list-jobs --plain --no-legend | grep -q . || break ; sleep 0.5 ; done ; }      # Plasma refuses a login while the old session still ends
@@ -48,12 +48,14 @@ start_windows ; ok "install" cde install ; ok "frame, panel, colours, fonts, ico
 x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; shot 1-on ; ok "dom0's frame in CDE's blue-grey" eval '[ $($(command -v convert-for-the-test || command -v convert) "$O/1-on.png" -fill white +opaque "rgb(174,178,195)" -fill black -opaque "rgb(174,178,195)" -format "%[fx:int((1-mean)*w*h)]" info:) -gt 1000 ]' ; mine status ; ok "no second installation" no cde install
 logout ; ok "logged in again: all of it is on" login both_on ; start_windows ; sleep 4 ; shot 2-login
 for s in qubes-qube-manager ; do command -v $s ; done
-P=$(us show -p MainPID --value cde-panel) ; kill -KILL "$P" ; sleep 3 ; ok "the panel crashed: it is there again" all_on 15 ; sleep 12 ; ok "and stays" both_on
+XW=$(pgrep -u dom0 -x Xwayland) ; x_lives() { [ "$XW" = "$(pgrep -u dom0 -x Xwayland)" ] && [ "$(panels)" = "$PANELS" ] && pgrep -f widget.py >/dev/null && return 0 ; echo "Xwayland was $XW, is $(pgrep -u dom0 -x Xwayland); panels: $(panels) instead of $PANELS" ; return 1 ; }      # with it all X11 windows would go, and a dead panel's must not stay
+panels() { local w ; for w in $(x xwininfo -root -tree | awk '/"cdepanel/ {print $1}') ; do echo $((w >> 21)) ; done | sort -u | wc -l ; } ; PANELS=1      # how many X11 programs, dead or alive, have windows of the panel
+P=$(us show -p MainPID --value cde-panel) ; kill -KILL "$P" ; sleep 3 ; ok "the panel crashed: it is there again" all_on 15 ; sleep 1 ; ok "the X server and the tray's programs live on" x_lives ; sleep 12 ; ok "and stays" both_on
 if [ -z "${SHORT:-}" ] ; then
-K=$(pgrep -u dom0 -x kwin_wayland | head -1) ; kill -KILL "$K" ; sleep 3 ; ok "KWin crashed: a new one, and all of it is on" all_on 30 ; sleep 12 ; ok "and stays" both_on
+K=$(pgrep -u dom0 -x kwin_wayland | head -1) ; kill -KILL "$K" ; sleep 3 ; ok "KWin crashed: a new one, and all of it is on" all_on 30 ; sleep 12 ; ok "and stays" both_on ; XW=$(pgrep -u dom0 -x Xwayland) ; start_windows
 fi
 sleep 2 ; us reset-failed cde-panel ; for _ in 1 2 3 4 ; do P=$(us show -p MainPID --value cde-panel) ; [ "$P" = 0 ] || kill -KILL "$P" ; sleep 2.5 ; done
-ok "the panel crashes again and again: KDE's look is back" wait_for 30 kde_on ; sleep 2 ; us show -p ActiveState cde-fallback ; ok "settings as before" quiet ; shot 3-fallback
+ok "the panel crashes again and again: KDE's look is back" wait_for 30 kde_on ; sleep 2 ; PANELS=0 ; ok "the X server lives on, without the panel's windows" x_lives ; us show -p ActiveState cde-fallback ; ok "settings as before" quiet ; shot 3-fallback
 ok "on" mine on ; ok "all of it is on" all_on 15
 if [ -z "${SHORT:-}" ] ; then
 logout ; echo 6.0.0 > $D/frame/KWIN-VERSION ; login cde_on ; sleep 2 ; ok "another KWin: Breeze's frame, the rest is on" eval 'cde_on && frame breeze' ; mine status ; sleep 9 ; shot 4-other-kwin
