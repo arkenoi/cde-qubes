@@ -9,7 +9,7 @@ try its parts without installing anything. The Xfce installation isn't touched b
 | `frame/` | Motif's window frame for KWin, in the colour of each qube's label: a plugin in C++, and `cde-frame` to try it ([README](frame/README.md)) |
 | `panel/` | the CDE panel in place of Plasma's own panel, and `cde-panel` to try it ([README](panel/README.md)) |
 | `pointers/` | the X server's own pointers as a theme for Wayland, and the script that made it |
-| `tray-icons/` | WiFi, Tor, VPN and sound icons for lq-tray of [Liteqube](https://github.com/arkenoi/liteqube) (its option `pictures=`), and their generator |
+| `tray-icons/` | WiFi, cable, Tor, VPN and sound icons for lq-tray of [Liteqube](https://github.com/arkenoi/liteqube) (its option `pictures=`), and their generator |
 
 ## State
 The two trial kits were tried in the dom0 of one Qubes 4.3 laptop, with Plasma 6.4.4: frames, panel, Qubes menu and tray icons work. The installer and everything else is
