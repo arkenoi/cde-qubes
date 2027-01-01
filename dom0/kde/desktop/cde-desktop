@@ -92,8 +92,13 @@ print("\n".join(d[1] for d in json.load(sys.stdin)["data"] if d[1] not in old))'
                 "$STATE/extra" "$HOME/.config/kwinrc" > "$STATE/kwinrc" && [ -s "$STATE/kwinrc" ] && cp "$STATE/kwinrc" "$HOME/.config/kwinrc"
         fi
     else            # logged out: KWin has written its file and is gone
-        awk '/^\[/ {on = $0 == "[Desktops]"} !on' "$HOME/.config/kwinrc" > "$STATE/kwinrc" && cat "$STATE/kwinrc-desktops" >> "$STATE/kwinrc" \
-            && cp "$STATE/kwinrc" "$HOME/.config/kwinrc"
+        # the added desktops are those that the saved list doesn't have; the old list goes where the new one was
+        awk -F= 'NR == FNR {saved = saved $0 "\n"; if (/^Id_/) old[$2]; next} /^\[/ {d = $0 == "[Desktops]"} d && /^Id_/ && !($2 in old) {print $2}' \
+            "$STATE/kwinrc-desktops" "$HOME/.config/kwinrc" >> "$STATE/extra"
+        awk 'FILENAME == ARGV[1] {extra[$1]; next} FILENAME == ARGV[2] {saved = saved $0 "\n"; next}
+            /^\[/ {on = 1; for (x in extra) if (index($0, "[Tiling][" x "]") == 1) on = 0; if ($0 == "[Desktops]") {printf "%s", saved; saved = ""; on = 0}}
+            on; END {printf "%s", saved}' "$STATE/extra" "$STATE/kwinrc-desktops" "$HOME/.config/kwinrc" > "$STATE/kwinrc" \
+            && [ -s "$STATE/kwinrc" ] && cp "$STATE/kwinrc" "$HOME/.config/kwinrc"
     fi
     mv "$STATE/desktops" "$STATE/desktops-before"
 }

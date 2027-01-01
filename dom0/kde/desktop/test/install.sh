@@ -12,17 +12,24 @@ look_on() { [ "$(value kdeglobals General ColorScheme)" = CDE ] && [[ "$(value k
     && [ "$(value kcminputrc Mouse cursorTheme)" = cde ] && [ "$(value gtk-3.0/settings.ini Settings gtk-theme-name)" != "$GTK" ] ; }
 cde_on() { us --quiet is-active cde-panel cde-helper && [ "$(count)" = 6 ] && ! us --quiet is-active plasma-plasmashell && look_on ; }
 both_on() { cde_on && frame cdeframe ; }
+parts() { us is-active cde-panel cde-helper plasma-plasmashell | tr '\n' ' ' ; echo "desktops $(count)" ; frame cdeframe || echo "not our frame" ; for v in "kdeglobals General ColorScheme" "kdeglobals General font" "kdeglobals Icons Theme" \
+    "kcminputrc Mouse cursorTheme" "gtk-3.0/settings.ini Settings gtk-theme-name" ; do echo "  $v = $(value $v)" ; done ; false ; }
+all_on() { wait_for "$1" both_on || parts ; }
 kde_on() { us --quiet is-active plasma-plasmashell && ! us --quiet is-active cde-panel && [ "$(count)" = 2 ] && [ "$(owner)" = plasmashell ] && frame breeze ; }
 gone() { [ ! -e "$D" ] && [ ! -e "$CDE_PLUGINS/org.kde.cdeframe.so" ] && ! grep -rqi cde-desktop $H/.config/systemd 2>/dev/null ; }
 logout() { as busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout >/dev/null ; for _ in $(seq 40) ; do pgrep -u dom0 -x kwin_wayland >/dev/null || break ; sleep 0.5 ; done ; sleep 2 ; us stop graphical-session.target ; }
 login() {   # as session() does it, but there may be no plasmashell to wait for
     as env XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true startplasma-wayland >> "$O/startplasma.log" 2>&1 &
-    wait_for 40 "$1" ; }
+    wait_for 40 "$1" || { parts ; us list-units --all --plain --no-legend 'plasma*' 'cde*' graphical-session.target | cut -c1-120 ; tail -n 15 "$O/startplasma.log" ; as journalctl --user -q -o cat -n 60 --no-pager | cut -c1-200 ; false ; } ; }
 settings() {     # GNOME's settings by their values; not KDE's memory of open windows, the file where it lists all shortcuts anew at a login, and two with the time in them
     as gsettings list-recursively org.gnome.desktop.interface | grep "theme\|font"
     (cd $H && find . -type f \( -path './.config/*' -o -path './.local/*' -o -path './.themes/*' -o -path './.icons/*' \) ! -path '*/cde-*-old-*' ! -name '*.lock' ! -path './.config/dconf/*' ! -path './.config/glib-2.0/settings/*' \
         ! -path './.local/share/fonts/.uuid' ! -name konsolerc ! -path '*baloo*' ! -path '*kactivitymanagerd*' ! -path './.local/state/*' ! -path '*/klipper/*' ! -name 'UserFeedback*' \
-        ! -path './.config/session/*' ! -name ksmserverrc ! -name konsolesshconfig ! -name 'user-places*' ! -name 'gtkrc*' ! -name kglobalshortcutsrc | sort | xargs -d '\n' sha256sum) ; }
+        ! -path './.config/session/*' ! -name ksmserverrc ! -name konsolesshconfig ! -name 'user-places*' ! -name 'gtkrc*' ! -name kglobalshortcutsrc ! -name "$APPLETS" | sort | xargs -d '\n' sha256sum)
+    echo "$(applets < $H/.config/$APPLETS | sha256sum | cut -c1-64)  ./.config/$APPLETS" ; }
+# KDE's start menu counts there how often it was opened, and the number falls by itself at each login
+APPLETS=plasma-org.kde.plasma.desktop-appletsrc
+applets() { awk '/^\[/ {head = $0; next} /^PreloadWeight=/ || !NF {next} {if (head != "") print head; head = ""; print}' ; }
 shown() { sed -n 's,^[<>] [0-9a-f]* *\./,,p' | sort -u | grep "^.config" | while read -r f ; do echo "--- $f" ; diff "$O/config-before/${f#.config/}" "$H/$f" | cut -c1-160 | head -12 ; done ; false ; }
 quiet() { settings > "$O/files-after" ; d=$(diff "$O/files-before" "$O/files-after" | grep "^<") || return 0 ; echo "$d" ; shown <<< "$d" ; }      # our own files may be there
 same() { settings > "$O/files-after" ; d=$(diff "$O/files-before" "$O/files-after") && return 0 ; echo "$d" ; shown <<< "$d" ; }
@@ -33,24 +40,24 @@ start_windows ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SES
 GTK=$(value gtk-3.0/settings.ini Settings gtk-theme-name) ; cp -r $H/.config "$O/config-before" ; settings > "$O/files-before"
 ok "check" cde check ; ok "check changed nothing" quiet
 printf "PVH\n" > /tmp/pvh ; ok "a PVH dom0: no frame" eval 'as env CDE_GUEST_TYPE=/tmp/pvh CDE_PLUGINS="$CDE_PLUGINS" "$KIT/cde-desktop" check | grep "Without the window frame"'
-start_windows ; ok "install" cde install ; ok "frame, panel, colours, fonts, icons, pointer" wait_for 15 both_on ; cde_on ; frame cdeframe || echo "no frame"
+start_windows ; ok "install" cde install ; ok "frame, panel, colours, fonts, icons, pointer" all_on 15 ; cde_on ; frame cdeframe || echo "no frame"
 [ $bad = 0 ] || { mine status ; mine log 60 ; exit 1 ; }
 x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; shot 1-on ; ok "dom0's frame in CDE's blue-grey" eval '[ $($(command -v convert-for-the-test || command -v convert) "$O/1-on.png" -fill white +opaque "rgb(174,178,195)" -fill black -opaque "rgb(174,178,195)" -format "%[fx:int((1-mean)*w*h)]" info:) -gt 1000 ]' ; mine status ; ok "no second installation" no cde install
 logout ; ok "logged in again: all of it is on" login both_on ; start_windows ; sleep 4 ; shot 2-login
 for s in qubes-qube-manager ; do command -v $s ; done
-P=$(us show -p MainPID --value cde-panel) ; kill -KILL "$P" ; sleep 3 ; ok "the panel crashed: it is there again" wait_for 15 both_on ; sleep 12 ; ok "and stays" both_on
+P=$(us show -p MainPID --value cde-panel) ; kill -KILL "$P" ; sleep 3 ; ok "the panel crashed: it is there again" all_on 15 ; sleep 12 ; ok "and stays" both_on
 if [ -z "${SHORT:-}" ] ; then
-K=$(pgrep -u dom0 -x kwin_wayland | head -1) ; kill -KILL "$K" ; sleep 3 ; ok "KWin crashed: a new one, and all of it is on" wait_for 30 both_on ; sleep 12 ; ok "and stays" both_on
+K=$(pgrep -u dom0 -x kwin_wayland | head -1) ; kill -KILL "$K" ; sleep 3 ; ok "KWin crashed: a new one, and all of it is on" all_on 30 ; sleep 12 ; ok "and stays" both_on
 fi
 sleep 2 ; us reset-failed cde-panel ; for _ in 1 2 3 4 ; do P=$(us show -p MainPID --value cde-panel) ; [ "$P" = 0 ] || kill -KILL "$P" ; sleep 2.5 ; done
 ok "the panel crashes again and again: KDE's look is back" wait_for 30 kde_on ; sleep 2 ; us show -p ActiveState cde-fallback ; ok "settings as before" quiet ; shot 3-fallback
-ok "on" mine on ; ok "all of it is on" wait_for 15 both_on
+ok "on" mine on ; ok "all of it is on" all_on 15
 if [ -z "${SHORT:-}" ] ; then
 logout ; echo 6.0.0 > $D/frame/KWIN-VERSION ; login cde_on ; sleep 2 ; ok "another KWin: Breeze's frame, the rest is on" eval 'cde_on && frame breeze' ; mine status ; sleep 9 ; shot 4-other-kwin
 logout ; cp "$KIT/frame/KWIN-VERSION" $D/frame/ ; login both_on ; ok "the right KWin: all of it is on" both_on
 logout ; as touch $D/state/frame-starting ; login cde_on ; sleep 2 ; ok "KWin didn't last the last time: Breeze's frame, the rest is on" eval 'cde_on && frame breeze' ; mine status
 ok "off" mine off ; ok "KDE's look" wait_for 20 kde_on ; sleep 2 ; ok "settings as before" quiet
-logout ; ok "logged in while it is off: KDE's look" login kde_on ; ok "on" mine on ; ok "all of it is on" wait_for 15 both_on ; sleep 2
+logout ; ok "logged in while it is off: KDE's look" login kde_on ; ok "on" mine on ; ok "all of it is on" all_on 15 ; sleep 2
 fi
 ok "remove" mine remove ; ok "KDE's look" wait_for 20 kde_on ; sleep 2 ; ok "nothing of ours in place" gone ; ok "settings as before" same ; shot 5-removed
 logout ; ok "logged in after that: KDE's look" login kde_on ; sleep 3 ; ok "settings as before" same
