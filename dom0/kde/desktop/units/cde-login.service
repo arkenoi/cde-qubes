@@ -1,0 +1,12 @@
+[Unit]
+Description=CDE window frame: has KWin lasted with it
+ConditionPathExists=%h/.local/share/cde-desktop/on
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service
+
+[Service]
+ExecStart=%h/.local/share/cde-desktop/cde-desktop login
+Slice=session.slice
+
+[Install]
+WantedBy=plasma-core.target

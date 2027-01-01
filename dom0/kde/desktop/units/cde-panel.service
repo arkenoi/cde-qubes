@@ -1,0 +1,29 @@
+[Unit]
+Description=CDE panel in place of Plasma's
+ConditionPathExists=%h/.local/share/cde-desktop/on
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service plasma-kcminit.service plasma-ksmserver.service cde-helper.service
+StartLimitIntervalSec=60
+StartLimitBurst=3
+OnFailure=cde-fallback.service
+
+[Service]
+# on X11, where its lists and tray see the windows of all qubes; what it starts runs there too. It isn't for KDE's
+# session manager to close.
+Environment=QT_QPA_PLATFORM=xcb GDK_BACKEND=x11 XDG_CURRENT_DESKTOP=KDE PYTHONPATH=@MODULES@
+UnsetEnvironment=SESSION_MANAGER
+WorkingDirectory=%h/.themes/cdetheme/scripts
+ExecStartPre=%h/.local/share/cde-desktop/cde-desktop wait
+ExecStart=/usr/bin/python3 -B cdepanel.py
+# the login picture waits for the desktop
+ExecStartPost=-/usr/bin/busctl --user --auto-start=no call org.kde.KSplash /KSplash org.kde.KSplash setStage s desktop
+ExecStopPost=-%h/.local/share/cde-desktop/cde-desktop stopped
+Restart=on-failure
+RestartSec=1
+# programs that were started from the panel live on
+KillMode=process
+TimeoutStopSec=5
+Slice=session.slice
+
+[Install]
+WantedBy=plasma-core.target

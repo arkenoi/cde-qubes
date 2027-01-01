@@ -1,17 +1,19 @@
 # The CDE look on KDE Plasma (Wayland)
 
-For Qubes 4.3's dom0 (Fedora 41) with KDE Plasma on Wayland, in place of Xfce. Two kits to try it without installing anything; an
-installer like `install-dom0.sh` doesn't exist yet. The Xfce installation isn't touched by any of this.
+For Qubes 4.3's dom0 (Fedora 41) with KDE Plasma on Wayland, in place of Xfce. One installer for the whole look, and two kits to
+try its parts without installing anything. The Xfce installation isn't touched by any of this.
 
 | Folder | What |
 |---|---|
+| `desktop/` | `cde-desktop`, the installer: frame, panel, colours, fonts, icons, pointers, wallpapers, at every login, with a way back ([README](desktop/README.md)) |
 | `frame/` | Motif's window frame for KWin, in the colour of each qube's label: a plugin in C++, and `cde-frame` to try it ([README](frame/README.md)) |
 | `panel/` | the CDE panel in place of Plasma's own panel, and `cde-panel` to try it ([README](panel/README.md)) |
+| `pointers/` | the X server's own pointers as a theme for Wayland, and the script that made it |
 | `tray-icons/` | WiFi, Tor, VPN and sound icons for lq-tray of [Liteqube](https://github.com/arkenoi/liteqube) (its option `pictures=`), and their generator |
 
 ## State
-Both kits were tried in the dom0 of one Qubes 4.3 laptop, with Plasma 6.4.4: frames, panel, Qubes menu and tray icons work. Everything else is
-tested in a Plasma session in containers (`frame/test/`, `panel/test/`, by GitHub's workflows), with stand-ins for qubes' windows.
+The two trial kits were tried in the dom0 of one Qubes 4.3 laptop, with Plasma 6.4.4: frames, panel, Qubes menu and tray icons work. The installer and everything else is
+tested in a Plasma session in containers (`frame/test/`, `panel/test/`, `desktop/test/`, by GitHub's workflows), with stand-ins for qubes' windows.
 Not tried: several screens, a display scale other than 100 %.
 
 The frame is built for one KWin version. Its `check` refuses any other, so after a Plasma update in dom0 it has to be built again.
@@ -23,9 +25,9 @@ In a qube with git and docker, never in dom0:
 git submodule update --init && dom0/kde/build.sh ~/cde-kde
 ```
 
-makes `~/cde-kde/cde-frame` and `~/cde-kde/cde-panel`, each with its README and SHA256SUMS. Copy them into dom0. The panel's kit has the Python
-modules that dom0 lacks, from Fedora 41's signed packages; what they are and their licences is in `python/PACKAGES` after unpacking. As with the
-release tarballs, don't publish the panel's kit: it has Qubes Top in it, which has no licence.
+makes `~/cde-kde/cde-desktop`, the installation, and the trial kits `cde-frame` and `cde-panel`, each with its README and SHA256SUMS. Copy what you
+want into dom0. The panel's kit and the installation have the Python modules that dom0 lacks, from Fedora 41's signed packages; what they are and their licences is in `python/PACKAGES` after unpacking. As with the
+release tarballs, don't publish these two: they have Qubes Top in them, which has no licence.
 
 ## How the frame works
 - It draws what Motif's window manager draws (mwm 2.3.8, the same family as CDE's dtwm) with CDE's border of 6 pixels: bevels, grooves, buttons, and the
@@ -43,4 +45,4 @@ release tarballs, don't publish the panel's kit: it has Qubes Top in it, which h
 ## How the panel works
 It runs as an X11 program through XWayland. What it has for KDE is in the submodule `dom0/cde`: `KdeSession.py` (wallpapers, lock, logout, keyboard),
 `KdeServices.py` (notifications and the battery icon, which go away with Plasma's panel) and `ThemeKde.py` (colours and fonts of KDE's and GTK's
-programs; not used by the trial). Native Wayland windows, which only dom0's own programs have, aren't in its window lists yet.
+programs, and the way back; not used by the trial). Native Wayland windows, which only dom0's own programs have, aren't in its window lists yet.
