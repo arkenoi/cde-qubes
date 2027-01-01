@@ -101,6 +101,9 @@ class Pipe:
     def flush(self):
         while self.out:
             data, fds = self.out[0]
+            if len(fds) > 28 and len(data) > 1:         # libwayland takes no more at once
+                self.out[0:1] = [(data[:1], fds[:28]), (data[1:], fds[28:])]
+                continue
             try:
                 if data:
                     n = self.dst.sendmsg([data], [(socket.SOL_SOCKET, socket.SCM_RIGHTS, array.array('i', fds))] if fds else [])
