@@ -1,0 +1,194 @@
+#!/bin/bash
+# cde-panel: try the CDE panel in dom0's Plasma session in place of Plasma's own panel, and go back.
+#   cde-panel check     is everything here that it needs? Changes nothing outside the kit's folder.
+#   cde-panel try [S]   start it. After S seconds (default 300) everything goes back by itself.
+#   cde-panel keep      no more clock: it stays until you log out, restart or quit the panel
+#   cde-panel back      go back
+#   cde-panel log       what the panel, its helper and the guard wrote
+# Run it as dom0's user, not as root; sudo is used only to start and stop the guard. The guard is a system service
+# (cde-panel-guard) that runs as you and outlives the session: it goes back when the time is over and when the panel
+# or KWin ends. No package is installed, and nothing starts at login: after a restart you have Plasma's panel.
+# It deletes nothing: going back moves the panel's files into ~/.local/share/cde-panel-old-DATE, which you may delete.
+set -u ; export LC_ALL=C.UTF-8
+HERE="$(cd "$(dirname "$0")" && pwd)"
+fail() { echo "cde-panel: $*" >&2 ; exit 1 ; }
+[ "$(id -u)" != 0 ] || fail "run it as dom0's user, not as root"
+
+# nothing inherited is used here: the guard, a system service, has no session
+HOME=$(getent passwd "$(id -u)" | cut -d: -f6) ; export HOME
+[ -n "$HOME" ] && [ -d "$HOME" ] && [ "$HOME" != / ] || fail "this user has no home folder"
+export XDG_RUNTIME_DIR="/run/user/$(id -u)" ; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+STATE="$HOME/.local/share/cde-panel-trial"
+# folders that are ours alone. A trial starts only when none of them exists, so they can be moved away as a whole.
+OURS=(.themes/cdetheme .config/CdePanel .local/share/cde-qubes .config/cde-qubes .cache/cde-qubes .config/qubes-top)
+PLASMA=(plasma-plasmashell plasma-xembedsniproxy)
+WIDGETS=(domains devices disk-space updates clipboard)
+
+# The two services have a name of their own in each trial: a program that was started from the panel and is still open holds the old name.
+panel() { echo "cde-panel-$(cat "$STATE/name" 2>/dev/null)" ; }
+helper() { echo "cde-helper-$(cat "$STATE/name" 2>/dev/null)" ; }
+user() { timeout 60 systemctl --user "$@" ; }
+kwin_pid() { pgrep -u "$(id -u)" -x kwin_wayland | head -1 ; }
+desktops() { timeout 5 busctl --user --json=short "$@" ; }
+VDM=(org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager)
+
+check() {
+    local c x
+    ( cd "$HERE" && sha256sum --quiet -c SHA256SUMS ) || fail "the kit isn't complete or not the one that was tested. Nothing changed."
+    for c in python3 busctl systemd-run pgrep gtk-launch tar xz awk fc-cache ; do command -v $c >/dev/null || fail "$c is missing. Nothing changed." ; done
+    [ ! -e "$STATE" ] || fail "a trial runs already. To end it: cde-panel back"
+    for x in "${OURS[@]}" ; do [ ! -e "$HOME/$x" ] || fail "~/$x exists: CDE is installed already. Nothing changed." ; done
+    [ -n "$(kwin_pid)" ] || fail "no KWin Wayland session runs for this user. Nothing changed."
+    user --quiet is-active plasma-plasmashell || fail "Plasma's panel isn't the service plasma-plasmashell here, so it couldn't be brought back. Nothing changed."
+    user show-environment | grep -q '^DISPLAY=' || fail "the session has no X server (XWayland). Nothing changed."
+    [ "$(df --output=avail -k "$HOME" | tail -1)" -gt 300000 ] || fail "less than 300 MB free. Nothing changed."
+    modules > /dev/null || fail "the panel's Python modules don't work here. Nothing changed."
+    echo "Plasma, the panel's Python modules and the way back: fine."
+}
+
+# The Python modules that dom0 lacks come from the kit and are used by the panel only. Prints their folders.
+modules() {
+    local m path=""
+    python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' || return 1
+    if [ ! -e "$HERE/python/complete" ] ; then
+        mkdir -p "$HERE/python" && tar -C "$HERE/python" -xJf "$HERE/python.tar.xz" && touch "$HERE/python/complete" || return 1
+    fi
+    for m in "$HERE"/python/modules/* ; do      # one folder for each module; dom0's own one is better: it gets updates
+        python3 -c "import $(basename "$m")" 2>/dev/null || path="$path:$m"
+    done
+    PYTHONPATH="${path#:}" QT_QPA_PLATFORM=offscreen python3 -B -c '
+import yaml, xdg.DesktopEntry, Xlib.display, PIL.Image
+from PyQt5 import QtCore, QtDBus, QtWidgets
+a = QtWidgets.QApplication([]) ; QtWidgets.QLabel("x").sizeHint()' >&2 || return 1
+    echo "${path#:}"
+}
+
+place() {       # our files into the home folder. Files that exist stay as they are; the list has those that are ours.
+    local f t="$STATE/new"
+    mkdir -p "$t" && tar -C "$t" -xJf "$HERE/home.tar.xz" || return 1
+    grep -rlI -e '@HOME@' -e '@MODULES@' "$t" | while read -r f ; do sed -i "s|@HOME@|$HOME|g; s|@MODULES@|$MODULES|g" "$f" ; done
+    ( cd "$t" && find . ! -type d -printf '%P\n' ) | while read -r f ; do
+        [ -e "$HOME/$f" ] || [ -L "$HOME/$f" ] && continue
+        echo "$f" >> "$STATE/files"
+        mkdir -p "$(dirname "$HOME/$f")" && mv "$t/$f" "$HOME/$f"
+    done
+    fc-cache "$HOME/.local/share/fonts" 2>/dev/null ; true
+}
+put_away() {    # all of it into one folder; nothing is deleted
+    local x old
+    [ -e "$STATE" ] || return 0
+    for x in "${OURS[@]}" ; do [ ! -e "$HOME/$x" ] || { mkdir -p "$STATE/old/$(dirname "$x")" && mv -T "$HOME/$x" "$STATE/old/$x" ; } ; done
+    while read -r x ; do
+        [ ! -e "$HOME/$x" ] || { mkdir -p "$STATE/old/$(dirname "$x")" && mv -T "$HOME/$x" "$STATE/old/$x" ; }
+    done < "$STATE/files"
+    fc-cache "$HOME/.local/share/fonts" 2>/dev/null
+    old="$HOME/.local/share/cde-panel-old-$(date +%Y%m%d-%H%M%S)" ; mv -T "$STATE" "$old"
+}
+
+save_desktops() { desktops get-property "${VDM[@]}" desktops > "$STATE/desktops" && desktops get-property "${VDM[@]}" current > "$STATE/current" \
+    && awk '/^\[/ {on = $0 == "[Desktops]"} on' "$HOME/.config/kwinrc" > "$STATE/kwinrc-desktops" ; }
+desktops_back() {       # take out the desktops that the panel added; KWin moves their windows to another one
+    local x
+    [ -s "$STATE/desktops" ] && [ -s "$STATE/current" ] || return 0
+    if [ -n "$(kwin_pid)" ] ; then
+        desktops set-property "${VDM[@]}" current s "$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["data"])' "$STATE/current")"
+        desktops get-property "${VDM[@]}" desktops | python3 -c '
+import json, sys
+old = {d[1] for d in json.load(open(sys.argv[1]))["data"]}
+print("\n".join(d[1] for d in json.load(sys.stdin)["data"] if d[1] not in old))' "$STATE/desktops" | while read -r x ; do
+            [ -z "$x" ] || { desktops call "${VDM[@]}" removeDesktop s "$x" < /dev/null >/dev/null ; echo "$x" >> "$STATE/extra" ; } ; done
+        # KWin leaves a tiling entry in its file for each desktop that was ever there
+        if [ -s "$STATE/extra" ] ; then
+            sleep 1 ; awk 'NR == FNR {extra[$1]; next} /^\[/ {on = 1; for (x in extra) if (index($0, "[Tiling][" x "]") == 1) on = 0} on' \
+                "$STATE/extra" "$HOME/.config/kwinrc" > "$STATE/kwinrc" && [ -s "$STATE/kwinrc" ] && cp "$STATE/kwinrc" "$HOME/.config/kwinrc"
+        fi
+    else                # logged out: KWin has written its file and is gone
+        awk '/^\[/ {on = $0 == "[Desktops]"} !on' "$HOME/.config/kwinrc" > "$STATE/kwinrc" && cat "$STATE/kwinrc-desktops" >> "$STATE/kwinrc" \
+            && cp "$STATE/kwinrc" "$HOME/.config/kwinrc"
+    fi
+}
+
+widgets() { local w ; for w in "${WIDGETS[@]}" ; do user try-restart "qubes-widget@qui-$w" 2>/dev/null ; done ; true ; }
+
+undo() {        # by the guard, or by `back` and a failed `try` after the guard was stopped. Safe to repeat.
+    user stop "$(panel)" "$(helper)" 2>/dev/null
+    # after a crash KDE starts a new KWin; Plasma's panel needs one that answers
+    for _ in $(seq 60) ; do desktops get-property "${VDM[@]}" count >/dev/null 2>&1 && break ; user --quiet is-active graphical-session.target || break ; sleep 0.5 ; done
+    desktops_back
+    if [ -n "$(kwin_pid)" ] && user --quiet is-active graphical-session.target ; then
+        user reset-failed "${PLASMA[@]}" 2>/dev/null        # it counts quick restarts
+        user start "${PLASMA[@]}" || { sleep 3 ; user start "${PLASMA[@]}" ; }
+        put_away ; widgets
+    else put_away ; fi
+}
+stop_guard() { ! systemctl --quiet is-active cde-panel-guard || sudo systemctl stop cde-panel-guard ; }
+give_up() { trap - INT TERM HUP ; stop_guard ; undo ; fail "$* Went back." ; }
+
+service() {     # NAME COMMAND...: a service of the session, so that it has the session's environment and not this terminal's
+    local name=$1 ; shift
+    # programs started from the panel live on when it ends (KillMode); they run on X11, where the panel's lists see them
+    systemd-run --user --quiet --collect --unit="$name" "${RESTART[@]}" --property=KillMode=process --property=PartOf=graphical-session.target \
+        --setenv=PYTHONPATH="$MODULES" --setenv=QT_QPA_PLATFORM=xcb --setenv=GDK_BACKEND=x11 \
+        --setenv=XDG_CURRENT_DESKTOP=KDE --working-directory="$HOME/.themes/cdetheme/scripts" "$@"
+}
+tray_taken() { PYTHONPATH="$MODULES" DISPLAY=$(user show-environment | sed -n 's/^DISPLAY=//p') \
+    XAUTHORITY=$(user show-environment | sed -n 's/^XAUTHORITY=//p') python3 -B -c '
+import sys, Xlib.display
+d = Xlib.display.Display() ; o = d.get_selection_owner(d.intern_atom("_NET_SYSTEM_TRAY_S%d" % d.get_default_screen()))
+sys.exit(not o)' 2>/dev/null ; }
+
+notes_taken() { timeout 5 busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications GetServerInformation 2>/dev/null | grep -q '"CDE' ; }
+
+case "${1:-}" in
+check) check ;;
+try)
+    S=${2:-300} ; [[ "$S" =~ ^[0-9]+$ ]] || fail "the time is a number of seconds"
+    check
+    MODULES=$(modules 2>/dev/null) || fail "the panel's Python modules don't work here. Nothing changed."
+    trap 'give_up "Stopped."' INT TERM HUP
+    mkdir -p "$STATE" && cp "$HERE/cde-panel" "$STATE/" && : > "$STATE/files" && date +%H%M%S > "$STATE/name" && save_desktops || give_up "Could not save the present state."
+    place || give_up "Could not put the files in place."
+    n=$(python3 -c 'import json, sys; n = len(json.load(open(sys.argv[1]))["data"]); print(max(6, n + n % 2))' "$STATE/desktops")
+    sed -i "s/^nworkspaces:.*/nworkspaces: $n/" "$HOME/.config/CdePanel/config"
+    sudo systemd-run --quiet --collect --unit=cde-panel-guard --uid="$(id -u)" --gid="$(id -g)" \
+        bash "$STATE/cde-panel" guard "$(kwin_pid)" "$S" || give_up "Could not start the guard."
+    for _ in $(seq 25) ; do [ -e "$STATE/guard-ready" ] && break ; sleep 0.2 ; done
+    { [ -e "$STATE/guard-ready" ] && systemctl --quiet is-active cde-panel-guard ; } || give_up "The guard doesn't run."
+    user stop "${PLASMA[@]}" || give_up "Plasma's panel doesn't stop."
+    RESTART=(--property=Restart=on-failure --property=RestartSec=1)      # the helper comes back after a crash; for the panel the guard goes back
+    service "$(helper)" python3 -B KdeServices.py ../gtk-3.20/cdecolors.css || give_up "The helper doesn't start."
+    RESTART=() ; service "$(panel)" python3 -B cdepanel.py || give_up "The panel doesn't start."
+    for _ in $(seq 60) ; do tray_taken && break ; sleep 0.5 ; done
+    user --quiet is-active "$(panel)" || give_up "The panel ended at once."
+    tray_taken || give_up "The panel doesn't take the tray icons."
+    for _ in $(seq 20) ; do notes_taken && break ; sleep 0.5 ; done ; notes_taken || give_up "Notifications don't work."
+    widgets             # so that they take the CDE icons
+    touch "$STATE/started" ; trap - INT TERM HUP
+    echo "The CDE panel is on. Everything goes back by itself in $S seconds at most; to stop the clock: cde-panel keep" ;;
+keep)
+    [ -e "$STATE/guard-ready" ] || fail "no trial is running"
+    touch "$STATE/keep" ; echo "It stays until you log out or quit the panel. To go back: cde-panel back" ;;
+back)
+    [ -e "$STATE" ] || fail "no trial is running, nothing to do"
+    stop_guard ; undo
+    user --quiet is-active plasma-plasmashell || fail "Plasma's panel doesn't start. Log out and in again, or: systemctl --user start plasma-plasmashell"
+    for x in "$STATE" "${OURS[@]/#/$HOME/}" ; do [ ! -e "$x" ] || fail "could not move $x away" ; done
+    echo "Plasma's panel is back. The CDE panel's files are in ~/.local/share/cde-panel-old-...; you may delete that folder." ;;
+log)
+    journalctl -q -b --user -o short-precise -u 'cde-panel-*' -u 'cde-helper-*' --no-pager | tail -n "${2:-200}"
+    sudo journalctl -q -b -o short-precise -u cde-panel-guard --no-pager | tail -n 40 ;;
+guard)          # KWIN-PID SECONDS, as a system service
+    KWIN=$2 ; end=$((SECONDS + 120 + $3)) ; P="" ; on=""      # the clock starts when `try` is done; 120 seconds more if it never is
+    [ -s "$STATE/desktops" ] && [ -e "/proc/$KWIN" ] && user --quiet is-active graphical-session.target && touch "$STATE/guard-ready" \
+        || { echo "the guard can't work" ; exit 1 ; }
+    while sleep 0.5 ; do
+        [ -d "$STATE" ] || exit 0
+        [ -e "/proc/$KWIN" ] || { echo "KWin ended" ; break ; }
+        if [ -z "$P" ] ; then P=$(user show -p MainPID --value "$(panel)") ; [ "$P" != 0 ] || P=""
+        elif [ ! -e "/proc/$P" ] ; then echo "the panel ended" ; break ; fi
+        [ -n "$on" ] || [ ! -e "$STATE/started" ] || { on=1 ; end=$((SECONDS + $3)) ; }
+        [ -e "$STATE/keep" ] || [ $SECONDS -lt $end ] || { echo "time is over" ; break ; }
+    done
+    undo ; echo "back" ;;
+*) sed -n '2,11s/^# \{0,1\}//p' "$0" ; exit 2 ;;
+esac
