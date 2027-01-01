@@ -135,6 +135,7 @@ stopped() {         # after the panel ended. 0: somebody quit it, or the session
 fallback() {        # the panel was quit, or failed three times
     local p ; p=$(kwin_pid) ; sleep 3
     [ -e "$ON" ] && [ -n "$p" ] && [ -e "/proc/$p" ] && session || { echo "the session is closing" ; return 0 ; }
+    case "$(user show -p ActiveState --value cde-panel)" in active|activating) echo "the panel runs again" ; return 0 ;; esac
     switch_off ; say "The CDE panel ended, so KDE's own look is back. To switch it on again: ~/.local/share/cde-desktop/cde-desktop on"
 }
 

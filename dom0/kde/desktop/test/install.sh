@@ -18,11 +18,11 @@ logout() { as busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown log
 login() {   # as session() does it, but there may be no plasmashell to wait for
     as env XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true startplasma-wayland >> "$O/startplasma.log" 2>&1 &
     wait_for 40 "$1" ; }
-settings() {     # GNOME's settings by their values; not KDE's memory of open windows and not two files with the time in them
+settings() {     # GNOME's settings by their values; not KDE's memory of open windows, the file where it lists all shortcuts anew at a login, and two with the time in them
     as gsettings list-recursively org.gnome.desktop.interface | grep "theme\|font"
     (cd $H && find . -type f \( -path './.config/*' -o -path './.local/*' -o -path './.themes/*' -o -path './.icons/*' \) ! -path '*/cde-*-old-*' ! -name '*.lock' ! -path './.config/dconf/*' \
         ! -path './.local/share/fonts/.uuid' ! -name konsolerc ! -path '*baloo*' ! -path '*kactivitymanagerd*' ! -path './.local/state/*' ! -path '*/klipper/*' ! -name 'UserFeedback*' \
-        ! -path './.config/session/*' ! -name ksmserverrc ! -name konsolesshconfig ! -name 'user-places*' ! -name 'gtkrc*' | sort | xargs -d '\n' sha256sum) ; }
+        ! -path './.config/session/*' ! -name ksmserverrc ! -name konsolesshconfig ! -name 'user-places*' ! -name 'gtkrc*' ! -name kglobalshortcutsrc | sort | xargs -d '\n' sha256sum) ; }
 quiet() { settings > "$O/files-after" ; ! diff "$O/files-before" "$O/files-after" | grep "^<" && return ; cp -r $H/.config "$O/config-after" ; false ; }      # our own files may be there
 
 as tee $H/.config/kcminputrc >/dev/null <<< $'[Libinput][1267][32][Touchpad]\nNaturalScroll=true'
@@ -35,9 +35,9 @@ start_windows ; ok "install" cde install ; ok "frame, panel, colours, fonts, ico
 x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; shot 1-on ; ok "dom0's frame in CDE's blue-grey" eval '[ $(convert "$O/1-on.png" -fill white +opaque "rgb(174,178,195)" -fill black -opaque "rgb(174,178,195)" -format "%[fx:int((1-mean)*w*h)]" info:) -gt 1000 ]' ; mine status ; ok "no second installation" no cde install
 logout ; ok "logged in again: all of it is on" login both_on ; start_windows ; sleep 4 ; shot 2-login
 for s in qubes-qube-manager ; do command -v $s ; done
-P=$(us show -p MainPID --value cde-panel) ; kill -KILL "$P" ; sleep 3 ; ok "the panel crashed: it is there again" wait_for 15 both_on
+P=$(us show -p MainPID --value cde-panel) ; kill -KILL "$P" ; sleep 3 ; ok "the panel crashed: it is there again" wait_for 15 both_on ; sleep 12 ; ok "and stays" both_on
 if [ -z "${SHORT:-}" ] ; then
-K=$(pgrep -u dom0 -x kwin_wayland | head -1) ; kill -KILL "$K" ; sleep 3 ; ok "KWin crashed: a new one, and all of it is on" wait_for 30 both_on
+K=$(pgrep -u dom0 -x kwin_wayland | head -1) ; kill -KILL "$K" ; sleep 3 ; ok "KWin crashed: a new one, and all of it is on" wait_for 30 both_on ; sleep 12 ; ok "and stays" both_on
 fi
 sleep 2 ; us reset-failed cde-panel ; for _ in 1 2 3 4 ; do P=$(us show -p MainPID --value cde-panel) ; [ "$P" = 0 ] || kill -KILL "$P" ; sleep 2.5 ; done
 ok "the panel crashes again and again: KDE's look is back" wait_for 30 kde_on ; sleep 2 ; us show -p ActiveState cde-fallback ; ok "settings as before" quiet ; shot 3-fallback

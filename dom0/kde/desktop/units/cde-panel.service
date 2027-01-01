@@ -19,6 +19,8 @@ ExecStart=/usr/bin/python3 -B cdepanel.py
 ExecStartPost=-/usr/bin/busctl --user --auto-start=no call org.kde.KSplash /KSplash org.kde.KSplash setStage s desktop
 ExecStopPost=-%h/.local/share/cde-desktop/cde-desktop stopped
 Restart=on-failure
+# only the last failure counts for OnFailure, not each one before a restart
+RestartMode=direct
 RestartSec=1
 # programs that were started from the panel live on
 KillMode=process
