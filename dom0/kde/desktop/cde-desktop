@@ -35,16 +35,31 @@ say() { echo "$*" ; command -v notify-send >/dev/null && timeout 5 notify-send -
 theme() { PYTHONPATH="$(cat "$US/modules" 2>/dev/null)" python3 -B "$HOME/.themes/cdetheme/scripts/ThemeKde.py" "$@" ; }
 
 # ---------------------------------------------------------------- the frame
-frame_fits() {      # says why not
+plugin_fits() {     # says why not
     local have want
     want=$(cat "$1/KWIN-VERSION" 2>/dev/null) ; have=$(QT_LOGGING_RULES='*=false' timeout 10 kwin_wayland --version 2>/dev/null | awk '$1 == "kwin" {print $2}')
     [ "$have" = "$want" ] || { echo "the frame is built for KWin ${want:-?}, here is ${have:-none}" ; return 1 ; }
     [ -e "$PLUGINS/org.kde.breeze.so" ] || { echo "Breeze, the way back, isn't installed" ; return 1 ; }
-    # with virtio-gpu in place of Qubes' GUI daemon, dom0 is PVH and qubes' windows come to KWin by another way. Whether their label's
-    # colour comes with them isn't known yet; if not, a qube's window would have the frame of dom0's own.
-    have=$(cat "${CDE_GUEST_TYPE:-/sys/hypervisor/guest_type}" 2>/dev/null)
-    [ "${have:-PV}" = PV ] || { echo "dom0 is $have here, and it isn't checked yet that the frame gets the colours of the qubes' labels" ; return 1 ; }
     ls "$HOME"/.local/share/qubes-kde/*.colors >/dev/null 2>&1 || { echo "Qubes' label colours for KDE are missing (~/.local/share/qubes-kde)" ; return 1 ; }
+}
+frame_fits() { plugin_fits "$1" && labels_come ; }
+labels_come() {     # says why not
+    # With virtio-gpu in place of Qubes' GUI daemon, dom0 is PVH and those qubes' windows are native Wayland ones. They have a frame in their label's
+    # colour only when they come through label-frame.py (../label-frame); its service label-frames sees to that for each such qube.
+    local kind p
+    kind=$(cat "${CDE_GUEST_TYPE:-/sys/hypervisor/guest_type}" 2>/dev/null)
+    [ "${kind:-PV}" != PV ] || return 0
+    user --quiet is-enabled label-frames 2>/dev/null || { echo "dom0 is $kind here, and the service label-frames, which gives virtio-gpu windows their label's colour, isn't on" ; return 1 ; }
+    for p in $(pgrep -u "$(id -u)" -f '^qubes-virtgpu-host') ; do
+        tr '\0' '\n' 2>/dev/null < "/proc/$p/environ" | grep -q '^WAYLAND_DISPLAY=\(.*/\)\?label-frame-' || { [ -e "/proc/$p" ] || continue ; echo "a qube's virtio-gpu windows don't come through label-frames" ; return 1 ; }
+    done
+}
+recheck() {         # by the service label-frames, when a qube's virtio-gpu windows begin or end
+    local why
+    [ -e "$ON" ] && [ -e "$STATE/installed" ] && [ ! -e "$STATE/frame-failed" ] && session || return 0
+    exec 9> "$STATE/recheck" ; flock 9
+    if why=$(frame_fits "$US/frame") ; then [ ! -e "$STATE/no-frame" ] || frame_on
+    elif [ ! -e "$STATE/no-frame" ] ; then no_frame "$why" ; say "Window frames are KDE's for now: $why." ; cp "$STATE/no-frame" "$STATE/no-frame-told" ; fi
 }
 no_frame() { echo "$1" > "$STATE/no-frame" ; theme frame off ; }
 frame_on() {
@@ -215,7 +230,7 @@ install)
     mkdir -p "$STATE" && cp "$HERE/cde-desktop" "$US/" && cp -r "$HERE/python" "$US/python" && cp -r "$HERE/frame" "$US/frame" && : > "$STATE/files" \
         && modules "$US/python" > "$US/modules" 2>/dev/null || undo "Could not copy the files."
     place || undo "Could not put the files in place."
-    if frame_fits "$US/frame" >/dev/null ; then sudo install -m 644 "$US/frame/$SO" "$PLUGINS/$SO" || echo "No sudo, so the window frames stay KDE's." ; fi
+    if plugin_fits "$US/frame" >/dev/null ; then sudo install -m 644 "$US/frame/$SO" "$PLUGINS/$SO" || echo "No sudo, so the window frames stay KDE's." ; fi
     why=$(switch_on) || undo "$why." ; [ -z "$why" ] || echo "$why"
     touch "$STATE/installed" ; trap - INT TERM HUP
     echo "The CDE look is on, and will be at every login. Programs that are open may need a restart to follow. Back to KDE's: ~/.local/share/cde-desktop/cde-desktop off" ;;
@@ -235,6 +250,7 @@ status)
 log) journalctl -q -b --user -o short-precise -u cde-panel -u cde-helper -u cde-login -u cde-fallback --no-pager | tail -n "${2:-200}" ;;
 # the rest is for the session's services
 gate) gate ;;
+recheck) recheck ;;
 login) login ;;
 stopped) stopped ;;
 fallback) fallback ;;

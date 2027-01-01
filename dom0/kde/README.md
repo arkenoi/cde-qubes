@@ -46,4 +46,4 @@ release tarballs, don't publish these two: they have Qubes Top in them, which ha
 ## How the panel works
 It runs as an X11 program through XWayland. What it has for KDE is in the submodule `dom0/cde`: `KdeSession.py` (wallpapers, lock, logout, keyboard),
 `KdeServices.py` (notifications and the battery icon, which go away with Plasma's panel) and `ThemeKde.py` (colours and fonts of KDE's and GTK's
-programs, and the way back; not used by the trial). Native Wayland windows, which only dom0's own programs have, aren't in its window lists yet.
+programs, and the way back; not used by the trial). `KdeWindows.py` asks KWin for the native Wayland windows (dom0's own KDE programs, and qubes' with virtio-gpu), which the X server doesn't know.
