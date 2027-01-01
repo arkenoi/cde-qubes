@@ -77,16 +77,26 @@ write() {       # lines as in SETTINGS, from standard input
     done
 }
 
+restore() {     # a KWin that is just starting writes its file too and can put a line back that was taken out: look, and repeat
+    local _
+    [ -s "$OLD" ] || return 0
+    for _ in 1 2 3 4 5 ; do
+        write < "$OLD" ; sleep 0.5 ; [ "$(save)" = "$(cat "$OLD")" ] && return 0
+    done ; return 1
+}
+
 stop_guard() { sudo systemctl stop cde-frame-guard 2>/dev/null ; }
 
 back() {        # also run by the guard, as root; then PID is the KWin that was there at the start
     sudo rm -f "$PLUGINS/$SO"
-    if [ -s "$OLD" ] ; then write < "$OLD" && rm -f "$OLD" ; fi
+    restore
+    if { [ -z "${PID:-}" ] || [ -e "/proc/$PID" ] ; } && ! ask_kwin && [ -n "${PID:-}" ] ; then
+        echo "KWin doesn't answer, so it is ended; KDE starts it again" ; kill -KILL "$PID" ; sleep 1
+    fi
     if [ -n "${PID:-}" ] && [ ! -e "/proc/$PID" ] ; then      # the guard, after KWin ended: a new one may still be starting
         for _ in $(seq 20) ; do [ -n "$(kwin_pid)" ] && ask_kwin 2>/dev/null && break ; sleep 0.5 ; done
-    elif ! ask_kwin && [ -n "${PID:-}" ] ; then
-        echo "KWin doesn't answer, so it is ended; KDE starts it again" ; kill -KILL "$PID"
     fi
+    restore && rm -f "$OLD"
     sudo rm -rf "$RUN"
 }
 
