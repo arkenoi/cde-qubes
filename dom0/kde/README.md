@@ -1,0 +1,46 @@
+# The CDE look on KDE Plasma (Wayland)
+
+For Qubes 4.3's dom0 (Fedora 41) with KDE Plasma on Wayland, in place of Xfce. Two kits to try it without installing anything; an
+installer like `install-dom0.sh` doesn't exist yet. The Xfce installation isn't touched by any of this.
+
+| Folder | What |
+|---|---|
+| `frame/` | Motif's window frame for KWin, in the colour of each qube's label: a plugin in C++, and `cde-frame` to try it ([README](frame/README.md)) |
+| `panel/` | the CDE panel in place of Plasma's own panel, and `cde-panel` to try it ([README](panel/README.md)) |
+| `tray-icons/` | WiFi, Tor, VPN and sound icons for lq-tray of [Liteqube](https://github.com/arkenoi/liteqube) (its option `pictures=`), and their generator |
+
+## State
+Both kits were tried in the dom0 of one Qubes 4.3 laptop, with Plasma 6.4.4: frames, panel, Qubes menu and tray icons work. Everything else is
+tested in a Plasma session in containers (`frame/test/`, `panel/test/`, by GitHub's workflows), with stand-ins for qubes' windows.
+Not tried: several screens, a display scale other than 100 %.
+
+The frame is built for one KWin version. Its `check` refuses any other, so after a Plasma update in dom0 it has to be built again.
+
+## Build
+In a qube with git and docker, never in dom0:
+
+```sh
+git submodule update --init && dom0/kde/build.sh ~/cde-kde
+```
+
+makes `~/cde-kde/cde-frame` and `~/cde-kde/cde-panel`, each with its README and SHA256SUMS. Copy them into dom0. The panel's kit has the Python
+modules that dom0 lacks, from Fedora 41's signed packages; what they are and their licences is in `python/PACKAGES` after unpacking. As with the
+release tarballs, don't publish the panel's kit: it has Qubes Top in it, which has no licence.
+
+## How the frame works
+- It draws what Motif's window manager draws (mwm 2.3.8, the same family as CDE's dtwm) with CDE's border of 6 pixels: bevels, grooves, buttons, and the
+  two shades computed from the colour as Motif does. Written anew; no code from Motif. `frame/test/compare.py` holds it against pictures of mwm
+  (`frame/test/mwm/`), every pixel but the title's text, for all eight labels.
+- The colour comes only from the palette that KWin reads from the file named by Qubes' GUI daemon (`_KDE_NET_WM_COLOR_SCHEME`, set in dom0 from the
+  label). Nothing a qube controls (title, class, contents) is looked at. That holds for the X11 windows of Qubes 4.3; for qubes' windows that come as
+  native Wayland windows it has to be checked first.
+- Not as in Motif: the title is black or white, whichever reads better; a window without the focus has a paler tone of its own colour, because half as
+  bright, as in Qubes' KDE palette, makes labels look alike; a close button can be switched on (`ButtonsOnRight=IAX`).
+- The title is cut at its end, so the qube's name stays. KWin's "no borders" setting is ignored. If the plugin can't be loaded, KWin uses Breeze.
+- Why not a theme without compiled code: Aurorae's picture themes ignore the window's palette, and its QML themes get the active title colour
+  from dom0's kdeglobals, so every qube's active window would look the same.
+
+## How the panel works
+It runs as an X11 program through XWayland. What it has for KDE is in the submodule `dom0/cde`: `KdeSession.py` (wallpapers, lock, logout, keyboard),
+`KdeServices.py` (notifications and the battery icon, which go away with Plasma's panel) and `ThemeKde.py` (colours and fonts of KDE's and GTK's
+programs; not used by the trial). Native Wayland windows, which only dom0's own programs have, aren't in its window lists yet.

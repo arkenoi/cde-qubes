@@ -1,0 +1,11 @@
+# dom0 of Qubes 4.3 as far as the kit cares: Fedora 41 with Plasma on Wayland and GTK for Python, but without Qt 5 and ImageMagick's convert
+FROM fedora:41
+RUN dnf -y install --skip-unavailable --setopt=install_weak_deps=False systemd systemd-pam dbus-broker plasma-workspace plasma-workspace-wayland plasma-desktop plasma-pa kwin plasma-integration \
+    kde-settings-plasma plasma-breeze breeze-icon-theme xorg-x11-server-Xwayland xorg-x11-server-Xvfb xrdb setxkbmap python3-gobject gtk3 python3-pyqt6 \
+    konsole xfce4-terminal upower libnotify sudo xz procps-ng util-linux diffutils gawk findutils fontconfig dejavu-sans-fonts google-noto-sans-fonts \
+    ImageMagick xdotool xprop /usr/bin/gtk-launch libcap >/tmp/dnf.log 2>&1 || { grep -v "^\[" /tmp/dnf.log | tail -40 ; exit 1 ; } ; grep -i "no match\|unavail" /tmp/dnf.log || true
+# what a real installation switches on
+RUN systemctl preset dbus-broker.service dbus.socket ; systemctl --global preset dbus-broker.service dbus.socket ; ls -l /etc/systemd/system/dbus.service /etc/systemd/system/sockets.target.wants
+# Qt 5 came along with something; the kit must do without it
+RUN rpm -qa 'qt5*' ; rpm -e --nodeps $(rpm -qa 'qt5*' --qf '%{NAME}\n') ; ! ls /usr/lib64/libQt5*
+RUN mv /usr/bin/convert /usr/bin/convert-for-the-test ; setcap -r /usr/bin/kwin_wayland ; rpm -q kwin plasma-workspace plasma-desktop python3 gtk3

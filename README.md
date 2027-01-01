@@ -21,6 +21,8 @@ The dom0 panel is a fork of [netrunner01/cde](https://github.com/netrunner01/cde
 - CDE icons for the Qubes tools and qube classes;
 - a panel that folds into a thin strip.
 
+That is for Xfce. Window frames and the panel for KDE Plasma on Wayland can be tried too: see [dom0/kde](dom0/kde/README.md).
+
 ## Screenshots
 
 Taken in the test sandbox, with made-up qubes (work, personal, vault, ...).
@@ -124,6 +126,7 @@ the fixed code. Two remain only reduced:
 | Path | Contents |
 |---|---|
 | `dom0/` | dom0 installer (`install-dom0.sh`, `uninstall-dom0.sh`, `traybox.py`), docs, icons, icon generators |
+| `dom0/kde` | the CDE look on KDE Plasma (Wayland), to try: window frame for KWin, the panel, tray icons |
 | `dom0/cde` | submodule: [arkenoi/cde](https://github.com/arkenoi/cde) branch `qubes`, the panel |
 | `dom0/qubes-top` | submodule: [arkenoi/qubes-top](https://github.com/arkenoi/qubes-top) branch `cde` |
 | `template/` | template installer: `install-template.sh` runs in dom0 and sets up each template; `payload/` is what goes in; `src/` holds generators |
