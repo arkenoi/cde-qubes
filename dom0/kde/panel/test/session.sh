@@ -34,6 +34,9 @@ K
 mkdir -p /tmp/stub-panel ; printf 'class L: color = "0xcc0000"\nclass G(L): color = "0x73d216"\nclass K(L): color = "0x000000"\nclass Qubes: labels = dict(red=L(), green=G(), black=K()); domains = {}\n' > /tmp/stub-panel/qubesadmin.py
 tar -C /tmp/stub-panel -xJf "$KIT/python.tar.xz" ; MODS="$(ls -d /tmp/stub-panel/modules/* | paste -sd:)" ; as env PYTHONPATH="/tmp/stub-panel:$MODS" python3 "$GEN"
 printf '[Plugins]\nkwalletEnabled=false\n' | as tee $H/.config/kwalletrc >/dev/null
+# dom0's terminal as somebody with the CDE theme on Xfce has it: "Display borders around new windows" is off
+X=$H/.config/xfce4/xfconf/xfce-perchannel-xml ; as mkdir -p $X
+printf '<?xml version="1.1" encoding="UTF-8"?>\n\n<channel name="xfce4-terminal" version="1.0">\n  <property name="misc-borders-default" type="bool" value="false"/>\n</channel>\n' | as tee $X/xfce4-terminal.xml >/dev/null
 session() {
     as env XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true \
         startplasma-wayland >> "$O/startplasma.log" 2>&1 &
@@ -51,7 +54,7 @@ owner() { as busctl --user status org.freedesktop.Notifications 2>/dev/null | se
 settings() { (cd $H && find . -type f \( -path './.config/*' -o -path './.local/*' -o -path './.themes/*' -o -path './.icons/*' \) ! -path '*/cde-panel-old-*' ! -name '*.lock' \
     ! -path './.local/share/fonts/.uuid' ! -name konsolerc ! -path '*baloo*' ! -path '*kactivitymanagerd*' ! -path './.local/state/*' ! -path '*/klipper/*' ! -name 'UserFeedback*' | sort | xargs -d '\n' sha256sum) ; }
 start_windows() { us start qubes-widget@qui-domains qubes-widget@qui-devices qubes-widget@qui-clipboard ;  x env PYTHONPATH="$MODS" XDG_DATA_HOME=$H/.local/share python3 "$HERE/wins.py" > "$O/wins.log" 2>&1 & x python3 "$HERE/widget.py" qui-updates > "$O/tray.log" 2>&1 & sleep 3 ; }
-
+framed() { local w ; for w in $(x xdotool search --onlyvisible --class xfce4-terminal) ; do x xprop -id $w _NET_FRAME_EXTENTS | grep "= [1-9]" && return 0 ; done ; return 1 ; }
 unit() { us list-units --plain --no-legend --state=active "cde-$1-*.service" | awk '{print $1}' ; }
 panel_on() { [ -n "$(unit panel)" ] && [ -n "$(unit helper)" ] && [ "$(count)" = 6 ] && ! us --quiet is-active plasma-plasmashell ; }
 plasma_on() { us --quiet is-active plasma-plasmashell && us --quiet is-active plasma-xembedsniproxy &&  [ -z "$(unit panel)" ] \
@@ -70,9 +73,11 @@ echo "notifications: $(owner)" ; ok "no second trial" no kit try
 as notify-send -i qui-clipboard "Global Clipboard" "Copied 12 characters from work. Press Ctrl+Shift+V in the target qube." ; as notify-send -u critical "Qube Status: work" "Failed to start: <b>not enough memory</b>"
 sleep 1 ; shot 3-notes
 # the terminal's button, the fifth from the left. It must live on when the panel has let go of it.
-DISPLAY=:96 xdotool mousemove 291 765 sleep 0.3 click 1 ; sleep 8 ; shot 3-terminal ; ok "a terminal started from the panel stays" pgrep -u dom0 -x konsole
+DISPLAY=:96 xdotool mousemove 291 765 sleep 0.3 click 1 ; sleep 8 ; shot 3-terminal ; ok "a terminal started from the panel stays" pgrep -u dom0 -x xfce4-terminal
+ok "the terminal has its frame, though its own setting says no" framed
+ok "no list of processes in the log" eval '! as journalctl --user -q -o cat -u "cde-panel-*" --no-pager | grep "^USER  *PID\|/usr/lib/systemd/systemd"'
 as env $(us show-environment | grep "^DISPLAY=\|^XAUTHORITY=") QT_QPA_PLATFORM=xcb gtk-launch cdemotif-qubes-system.desktop ; sleep 4 ; shot 3-qubesmenu ; ok "the Qubes menu's own entry finds the kit's modules" pgrep -u dom0 -f "QubesMenu.py system"
-pkill -u dom0 -f "QubesMenu.py system" ; T=$(pgrep -u dom0 -x konsole | head -1) ; ok "it doesn't get the kit's Python modules" eval '! tr "\0" "\n" < /proc/$T/environ | grep "^PYTHONPATH=."'
+pkill -u dom0 -f "QubesMenu.py system" ; T=$(pgrep -u dom0 -x xfce4-terminal | head -1) ; ok "it doesn't get the kit's Python modules" eval '! tr "\0" "\n" < /proc/$T/environ | grep "^PYTHONPATH=."'
 ok "back" kit back ; sleep 4 ; shot 4-back ; ok "Plasma's panel, 2 desktops, nothing of ours in place" plasma_on ; ok "settings as before" same
 ok "try for 5 seconds" kit try 5 ; ok "went back by itself" wait_for 25 plasma_on
 if [ -z "${SHORT:-}" ] ; then
