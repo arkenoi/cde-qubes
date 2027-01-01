@@ -30,6 +30,7 @@ session ; ok "Plasma runs" us --quiet is-active plasma-plasmashell
 start_windows ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; logout ; login kde_on ; sleep 4      # KDE writes some files only then
 GTK=$(value gtk-3.0/settings.ini Settings gtk-theme-name) ; cp -r $H/.config "$O/config-before" ; settings > "$O/files-before"
 ok "check" cde check ; ok "check changed nothing" quiet
+printf "PVH\n" > /tmp/pvh ; ok "a PVH dom0: no frame" eval 'as env CDE_GUEST_TYPE=/tmp/pvh CDE_PLUGINS="$CDE_PLUGINS" "$KIT/cde-desktop" check | grep "Without the window frame"'
 start_windows ; ok "install" cde install ; ok "frame, panel, colours, fonts, icons, pointer" wait_for 15 both_on ; cde_on ; frame cdeframe || echo "no frame"
 [ $bad = 0 ] || { mine status ; mine log 60 ; exit 1 ; }
 x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; shot 1-on ; ok "dom0's frame in CDE's blue-grey" eval '[ $(convert "$O/1-on.png" -fill white +opaque "rgb(174,178,195)" -fill black -opaque "rgb(174,178,195)" -format "%[fx:int((1-mean)*w*h)]" info:) -gt 1000 ]' ; mine status ; ok "no second installation" no cde install

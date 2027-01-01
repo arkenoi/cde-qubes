@@ -40,6 +40,10 @@ frame_fits() {      # says why not
     want=$(cat "$1/KWIN-VERSION" 2>/dev/null) ; have=$(QT_LOGGING_RULES='*=false' timeout 10 kwin_wayland --version 2>/dev/null | awk '$1 == "kwin" {print $2}')
     [ "$have" = "$want" ] || { echo "the frame is built for KWin ${want:-?}, here is ${have:-none}" ; return 1 ; }
     [ -e "$PLUGINS/org.kde.breeze.so" ] || { echo "Breeze, the way back, isn't installed" ; return 1 ; }
+    # with virtio-gpu in place of Qubes' GUI daemon, dom0 is PVH and qubes' windows come to KWin by another way. Whether their label's
+    # colour comes with them isn't known yet; if not, a qube's window would have the frame of dom0's own.
+    have=$(cat "${CDE_GUEST_TYPE:-/sys/hypervisor/guest_type}" 2>/dev/null)
+    [ "${have:-PV}" = PV ] || { echo "dom0 is $have here, and it isn't checked yet that the frame gets the colours of the qubes' labels" ; return 1 ; }
     ls "$HOME"/.local/share/qubes-kde/*.colors >/dev/null 2>&1 || { echo "Qubes' label colours for KDE are missing (~/.local/share/qubes-kde)" ; return 1 ; }
 }
 no_frame() { echo "$1" > "$STATE/no-frame" ; theme frame off ; }
