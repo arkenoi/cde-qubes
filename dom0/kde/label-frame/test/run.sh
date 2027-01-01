@@ -86,23 +86,37 @@ js 'for (const w of workspace.windowList()) if (w.caption.startsWith("[")) w.clo
 
 WAYLAND_DISPLAY=kwin-test python3 "$KIT/label-frame.py" --name evil --scheme "$R/blue.colors" --socket "$R/dom0-evil" python3 "$HERE/app.py" escape x > "$OUT/evil.log" 2>&1 &
 box() { magick "$OUT/$1" -fuzz 3% -fill black +opaque "$2" -fill white -opaque "$2" -format '%@' info: ; }
-for i in 1 2; do
-    sleep 1.5 ; [ $i = 1 ] || sleep 2.5
+for i in 1 2 3; do
+    sleep 1.5 ; [ $i = 1 ] || sleep 2.2
     c=$(js 'for (const w of workspace.windowList()) if (w.caption.startsWith("[evil]")) print([w.clientGeometry.width, w.clientGeometry.height, w.clientGeometry.x, w.clientGeometry.y].map(Math.round).join(" "));' | tail -n 1)
     import -display $X -window root "$OUT/escape-$i.png"
     IFS='x+' read -r w h x y <<< "$(box escape-$i.png '#FF00FF')" ; read -r W H A B <<< "$c"
-    if [ $i = 1 ]; then
+    if [ $i != 2 ]; then
         [ "$W $H" = '400 300' ] && [ "$x" -ge "$A" ] && [ "$y" -ge "$B" ] && [ $((x + w)) -le $((A + W)) ] && [ $((y + h)) -le $((B + H)) ]
         ok $? 'a program that says its window is smaller than what it draws gets the frame around all of it' "(KWin $c, seen $w $h $x $y)"
     fi
-    IFS='x+' read -r w h x y <<< "$(box escape-$i.png '#00FFFF')" ; miss="cyan $w $h $x $y"
-    if [ "$w $h" = '196 116' ]; then
-        miss= ; for t in "200x2+$((x - 2))+$((y - 2))" "200x2+$((x - 2))+$((y + h))" "2x120+$((x - 2))+$((y - 2))" "2x120+$((x + w))+$((y - 2))"; do
+    IFS='x+' read -r w h x y <<< "$(box escape-$i.png '#00FFFF')" ; miss="cyan $w $h $x $y, KWin $c"
+    if [ "$x" -ge "$A" ] && [ "$y" -ge "$B" ] && [ $((x + w)) -le $((A + W)) ] && [ $((y + h)) -le $((B + H)) ]; then how='inside its frame' ; [ $i = 1 ] || miss=
+    elif [ "$w $h" = '196 116' ]; then
+        how='with the line around it' ; miss= ; for t in "200x2+$((x - 2))+$((y - 2))" "200x2+$((x - 2))+$((y + h))" "2x120+$((x - 2))+$((y - 2))" "2x120+$((x + w))+$((y - 2))"; do
             n=$(magick "$OUT/escape-$i.png" -crop "$t" +repage -fuzz 3% -fill black +opaque '#3465A4' -fill white -opaque '#3465A4' -format '%[fx:int(mean*100)]' info:) ; [ "$n" -gt 98 ] || miss="$miss $t ($n %)"
         done
     fi
-    [ -z "$miss" ] ; ok $? "$([ $i = 1 ] && echo 'a part that reaches out over the title bar has the line around it' || echo 'so has a part that stands out because its window became smaller')" "$miss"
+    case $i in 1) what='a part that reaches out over the title bar' ;; 2) what='a part that is larger than its window became' ;; 3) what='and back inside: the part without a line'
+        [ "$w $h" = '200 120' ] || miss="$miss size" ;; esac
+    [ -z "$miss" ] ; ok $? "$what: $how" "$miss"
 done
 wait $!
 
-[ $BAD = 0 ] && echo FRAMES PASS || { tail -n 5 "$OUT"/{work,mail,vault,personal,evil}.log ; echo FRAMES FAIL ; exit 1 ; }
+# a border of the program's own outside of its window must not eat it up
+WAYLAND_DISPLAY=kwin-test python3 "$KIT/label-frame.py" --name band --scheme "$R/blue.colors" --socket "$R/dom0-band" python3 "$HERE/app.py" band x > "$OUT/band.log" 2>&1 &
+sleep 2 ; seen=
+for i in 1 2 3 4; do
+    case $i in 2|3) s='w.frameGeometry = {x: 50, y: 50, width: 600, height: 500};' ;; 4) s='workspace.activeWindow = null; workspace.activeWindow = w;' ;; *) s= ;; esac
+    seen="$seen$(js "for (const w of workspace.windowList()) if (w.caption.startsWith('[band]')) { $s }" > /dev/null
+        js 'for (const w of workspace.windowList()) if (w.caption.startsWith("[band]")) print(Math.round(w.clientGeometry.width) + "x" + Math.round(w.clientGeometry.height));' | tail -n 1) "
+done
+read -r a b c d <<< "$seen" ; [ "$a" = 308x208 ] && [ "$b" = "$c" ] && [ "$c" = "$d" ] && [ "${b%x*}" -ge 596 ] ; ok $? "a window with a border of its own outside keeps its size" "$seen"
+js 'for (const w of workspace.windowList()) if (w.caption.startsWith("[band]")) w.closeWindow();' > /dev/null
+
+[ $BAD = 0 ] && echo FRAMES PASS || { tail -n 5 "$OUT"/{work,mail,vault,personal,evil,band}.log ; echo FRAMES FAIL ; exit 1 ; }

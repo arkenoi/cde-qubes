@@ -7,7 +7,7 @@
 It stands between one program in dom0 that shows a qube's windows (and can only talk to it) and KWin. Everything passes
 through unchanged, apart from this, all of it as Qubes' GUI daemon does on X11:
 - for each window it asks KWin for a frame with the colour scheme LABEL.colors, and "[QUBE] " goes in front of the title
-- the frame goes around all that the program draws, also around what it calls its shadow
+- the frame goes around all of the program's surface, also around what it calls its shadow, and around a border that it says it has outside of that
 - menus and other pop-ups, parts of a window that reach out of it, and what is dragged, get a line of 2 pixels in the label's colour along their edges
 - a window that wants the full screen is maximized instead, unless --full-screen is given; the user can still make it full screen in KWin
 - only the interfaces in PASS are offered: what KWin has for panels, lock screens and the like could show something without a mark
@@ -129,7 +129,7 @@ class Surface:
         self.size = None            # as of the last commit
         self.role = None            # 'window', 'popup', 'drag', 'cursor' or 'part'
         self.parent, self.at, self.next_at = None, (0, 0), (0, 0)       # of a part
-        self.parts = []
+        self.parts, self.new = [], True         # new: it doesn't show before its parent's next commit
         self.drawn, self.line = None, []        # the size for which the line is drawn, and our objects for it
         self.xdg = self.top = None              # the xdg_surface, the xdg_toplevel
         self.geometry, self.margin, self.big, self.limits = None, (0, 0, 0, 0), False, {}
@@ -253,8 +253,10 @@ class Session:
         out = b''
         for i in self.s[n].parts:
             f = self.s[i]
+            if f.new:
+                continue
             px, py = x + f.at[0], y + f.at[1]
-            outside = bool(f.size) and not (room and px >= 0 and py >= 0 and px + f.size[0] <= room[0] and py + f.size[1] <= room[1])
+            outside = bool(f.size) and not (room and px >= room[0] and py >= room[1] and px + f.size[0] <= room[2] and py + f.size[1] <= room[3])
             out += self.parts(i, px, py, room, skip)
             change = self.line(i, outside)
             out += change + (message(i + OWN, op('wl_surface', 'commit')) if change and i != skip else b'')
@@ -265,23 +267,28 @@ class Session:
         f = self.s[n]
         f.committed()
         for i in f.parts:
-            self.s[i].at = self.s[i].next_at
+            self.s[i].at, self.s[i].new = self.s[i].next_at, False
         root, above = n, set()
         while self.s[root].role == 'part' and self.s[root].parent in self.s and root not in above:
             above.add(root)
             root = self.s[root].parent
         t, out = self.s[root], b''
+        room = (0, 0) + t.size if t.size else None
+        if room and t.role == 'window' and t.geometry:
+            x, y, w, h = t.geometry
+            room = min(0, x), min(0, y), max(room[2], x + w), max(room[3], y + h)
         if root == n and f.role == 'window' and f.size:
-            x, y, w, h = f.geometry or (0, 0) + f.size
+            whole = room[0], room[1], room[2] - room[0], room[3] - room[1]
+            x, y, w, h = f.geometry or whole
             if not f.big:
-                margin = max(x, 0), max(y, 0), max(f.size[0] - w, 0), max(f.size[1] - h, 0)
+                margin = x - whole[0], y - whole[1], whole[2] - w, whole[3] - h
                 if margin != f.margin:
                     f.margin = margin
                     out += b''.join(self.limit(f, name) for name in f.limits)
-            out += message(f.xdg + OWN, op('xdg_surface', 'set_window_geometry'), struct.pack('=iiii', 0, 0, *f.size))
+            out += message(f.xdg + OWN, op('xdg_surface', 'set_window_geometry'), struct.pack('=iiii', *whole))
         elif root == n:
             out += self.line(n, bool(f.size) and (f.role in ('popup', 'drag') or f.role == 'cursor' and max(f.size) > 128))
-        return out + self.parts(root, 0, 0, t.size, n)
+        return out + (self.parts(root, 0, 0, room, n) if room else b'')         # without a picture of its own it shows no parts
 
     def limit(self, f, name):
         w, h = f.limits[name]
@@ -336,7 +343,7 @@ class Session:
         elif kind == 'wl_subcompositor' and made:
             child, parent = struct.unpack_from('=II', body, 4)
             f = self.s[child]
-            f.role, f.parent, f.at, f.next_at = 'part', parent, (0, 0), (0, 0)
+            f.role, f.parent, f.at, f.next_at, f.new = 'part', parent, (0, 0), (0, 0), True
             self.s[parent].parts.append(child)
             self.of[made[0]] = child
             return same + b''.join(message(sub, op('wl_subsurface', 'place_above'), U.pack(child + OWN)) for _, sub, _ in self.s[parent].line)      # ours stay on top
@@ -582,7 +589,8 @@ def main():
     if child:
         def ended(*_):
             if child.poll() is not None:
-                os.unlink(a.socket)
+                if os.path.exists(a.socket):
+                    os.unlink(a.socket)
                 os._exit(child.returncode & 0xff)
         signal.signal(signal.SIGCHLD, ended)
     while True:
