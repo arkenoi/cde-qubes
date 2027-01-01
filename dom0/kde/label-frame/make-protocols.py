@@ -17,6 +17,6 @@ for path in sorted(sys.argv[2:], key=lambda p: 'unstable' not in p):       # old
                         sig += 'n' if new else 'sun'        # wl_registry.bind names its interface on the wire
                     else:
                         sig += k
-                t[kind].append([m.get('name'), sig, new])
+                t[kind].append([m.get('name'), sig, new, int(m.get('since', 1))])
         out[i.get('name')] = t
 json.dump(out, open(sys.argv[1], 'w'), separators=(',', ':'), sort_keys=True)

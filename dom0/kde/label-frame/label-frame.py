@@ -19,6 +19,7 @@ SPDX-License-Identifier: MIT"""
 import argparse
 import array
 import configparser
+import functools
 import json
 import os
 import selectors
@@ -29,7 +30,7 @@ import subprocess
 import sys
 
 P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'protocols.json')))
-OWN = 4096              # object numbers that we keep for ourselves: 2 to OWN + 1. The program's own are moved up by OWN.
+OWN = 1024              # object numbers that we keep for ourselves: 2 to OWN + 1. The program's own are moved up by OWN.
 SERVER = 0xff000000     # from here on KWin gives the numbers
 XDG, KDE, PALETTE = 'zxdg_decoration_manager_v1', 'org_kde_kwin_server_decoration_manager', 'org_kde_kwin_server_decoration_palette_manager'
 COMPOSITOR, SUB, PIXEL, PORTER = 'wl_compositor', 'wl_subcompositor', 'wp_single_pixel_buffer_manager_v1', 'wp_viewporter'
@@ -45,8 +46,18 @@ LINE = 2                # pixels, as BORDER_WIDTH of Qubes' GUI daemon
 U = struct.Struct('=I')
 
 
+@functools.lru_cache(None)
 def op(interface, name, kind='request'):
     return [m[0] for m in P[interface][kind]].index(name)
+
+
+@functools.lru_cache(None)
+def shape(sig):
+    """of a message without strings and lists: its size, where its object numbers are, and where the new one is"""
+    words = sig.replace('h', '')
+    if 's' in sig or 'a' in sig:
+        return None, (), None
+    return 4 * len(words), tuple(4 * i for i, c in enumerate(words) if c in 'on'), 4 * words.index('n') if 'n' in words else None
 
 
 def text(s):
@@ -148,6 +159,7 @@ class Session:
         self.up, self.down = Pipe(program, kwin), Pipe(kwin, program)
         self.answer, self.name, self.scheme = name is None, (name or '').encode(), (scheme or '').encode()
         self.kind = {1: 'wl_display'}           # the program's objects, by its own numbers
+        self.version = {1: 1}
         self.local = {}                         # those that only we know: number -> what it is
         self.held = set()                       # their numbers that KWin hasn't given back yet
         self.frames = {}                        # xdg_toplevel: our objects for it
@@ -161,7 +173,7 @@ class Session:
     def hello(self):
         """Object numbers must be used without gaps, so ours are taken first, by requests that end by themselves."""
         k = self.up.dst
-        k.settimeout(5)
+        k.settimeout(30)
         names, gone = {}, set()
         k.sendall(message(1, op('wl_display', 'get_registry'), U.pack(2)))
         for first in range(3, OWN + 2, 256):
@@ -298,7 +310,7 @@ class Session:
         """What has to be known for that. Gives the messages that go to KWin in place of this one."""
         ints = lambda at, n: struct.unpack_from('=%di' % n, body, at)
         number = obj + OWN if obj < SERVER else obj
-        same = message(number, op(kind, name), self.moved)
+        same = message(number, self.code, self.moved)
         if kind == 'wl_shm_pool' and name == 'create_buffer':
             self.buffer[made[0]] = ints(8, 2)
         elif kind == 'zwp_linux_buffer_params_v1' and name in ('create', 'create_immed'):
@@ -418,6 +430,20 @@ class Session:
     # ---------------------------------------------------------------- numbers
     def convert(self, body, sig, new, up):
         """the body with its object numbers moved; the new object, if any"""
+        size, objects, at = shape(sig)
+        if size is not None:                    # nothing of variable length in it: most messages by far
+            if len(body) != size:
+                raise ValueError('a message of another length')
+            if not objects:
+                return body, None
+            out = bytearray(body)
+            for pos in objects:
+                v = U.unpack_from(body, pos)[0]
+                if 1 < v < SERVER:
+                    if not up and v < OWN + 2:
+                        raise ValueError('one of our own objects')
+                    U.pack_into(out, pos, v + OWN if up else v - OWN)
+            return bytes(out), (U.unpack_from(body, at)[0], new) if at is not None else None
         out, pos, made, named = bytearray(body), 0, None, None
         for c in sig:
             if c == 'h':
@@ -453,7 +479,7 @@ class Session:
                 out += a ; back += b
                 continue
             kind = self.kind[obj]
-            name, sig, new = P[kind]['request'][code]
+            name, sig, new, since = P[kind]['request'][code]
             new_body, made = self.convert(body, sig, new, True)
             number = obj if obj == 1 else obj + OWN if obj < SERVER else obj
             if kind == 'wl_registry' and name == 'bind' and made[1] in (XDG, KDE):
@@ -462,15 +488,20 @@ class Session:
                 continue
             if kind == 'wl_registry' and not self.answer and made[1] not in PASS:       # asked for although it wasn't offered
                 raise ValueError('not for qubes: ' + str(made[1]))
+            if since > self.version.get(obj, since):        # the preview's host tidies up with newer requests than were agreed; KWin would end the connection
+                if made:
+                    raise ValueError('%s.%s is newer than agreed' % (kind, name))
+                continue
             if made:
                 if made[1] not in P:
                     raise ValueError('unknown interface ' + str(made[1]))
                 self.kind[made[0]] = made[1]
+                self.version[made[0]] = U.unpack(body[-8:-4])[0] if name == 'bind' and kind == 'wl_registry' else self.version.get(obj, 1)
             self.note('>', obj, kind, name, sig, body)
             if self.answer:
                 out += message(number, code, new_body)
                 continue
-            self.moved = new_body
+            self.moved, self.code = new_body, code
             out += message(number, code, new_body) if obj == 1 or kind == 'wl_registry' else self.follow(obj, kind, name, body, made)
         self.up.write(out, fds)
         self.down.write(back)
@@ -484,7 +515,7 @@ class Session:
 
     def ask_local(self, obj, code, body):
         what = self.local[obj]
-        name, sig, new = P[what]['request'][code]
+        name, sig, new, _ = P[what]['request'][code]
         if new:
             i = U.unpack_from(body)[0]
             a, _ = self.make_local(i, new)
@@ -495,7 +526,7 @@ class Session:
         return b'', message(obj, 0, U.pack(2)) if name in ('set_mode', 'unset_mode', 'request_mode') else b''
 
     def forget(self, number):
-        for d in (self.kind, self.of, self.buffer, self.anchor):
+        for d in (self.kind, self.version, self.of, self.buffer, self.anchor):
             d.pop(number, None)
         return message(1, op('wl_display', 'delete_id', 'event'), U.pack(number))
 
@@ -521,7 +552,7 @@ class Session:
             kind = self.kind.get(mine)
             if kind is None:
                 continue
-            name, sig, new = P[kind]['event'][code]
+            name, sig, new, _ = P[kind]['event'][code]
             if obj == 1 and name == 'error':
                 print('label-frame: KWin:', body[12:].split(b'\0')[0].decode(errors='replace'), file=sys.stderr)
                 i = U.unpack_from(body)[0]
@@ -540,7 +571,8 @@ class Session:
             if kind in ('xdg_toplevel', 'xdg_popup') and name == 'configure' and not self.answer:
                 new_body = self.sizes(mine, kind, name, new_body)
             if made:
-                self.kind[made[0] if made[0] >= SERVER else made[0] - OWN] = made[1]
+                i = made[0] if made[0] >= SERVER else made[0] - OWN
+                self.kind[i], self.version[i] = made[1], self.version.get(mine, 1)
             self.note('<', mine, kind, name, sig, body)
             if kind == 'zwp_linux_buffer_params_v1' and made:
                 self.buffer[made[0]] = self.buffer.get(mine)
@@ -579,6 +611,9 @@ def main():
     a = a.parse_args()
     if a.answer == bool(a.name and a.scheme):
         sys.exit('label-frame: either --name and --scheme, or --answer')
+    if a.answer:
+        global OWN
+        OWN = 1             # the list of interfaces is all that it asks for itself
     os.umask(0o077)
     if os.path.exists(a.socket):
         os.unlink(a.socket)

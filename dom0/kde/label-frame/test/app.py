@@ -1,6 +1,7 @@
 """app.py KIND TITLE: a window as programs in a qube open it. It writes "NAME W H" at each new size.
 KIND: gtk3, full (GTK 3, wants the full screen), bar (GTK 3 with a title bar of its own), gtk4 (with a menu open), qt,
 number (KWin's number for the palettes), offers (lists what it is offered), palette (asks for KDE's palettes, to choose its colour), garbage (talks nonsense),
+old (uses a request that is newer than what it agreed on), speed (measures),
 escape (draws out of its window: magenta around what it says is the window, cyan above its corner; after 4 s cyan beyond a window that became small, after 8 s inside a large one),
 band (as the virtio-gpu preview's host: a border of 4 pixels around its window, as a part of it that reaches out; writes the size at each change)"""
 import os
@@ -146,6 +147,23 @@ else:
     what += b'\0' * (-len(what) % 4)
     if kind in ('escape', 'band'):
         (escape if kind == 'escape' else band)(s, offers)
+    elif kind == 'old':             # a pointer of version 1, let go as if it were newer
+        t = b'wl_seat\0'
+        s.sendall(struct.pack('=IIII', 2, 32 << 16, offers['wl_seat'], 8) + t + struct.pack('=II', 1, 4) + struct.pack('=III', 4, 12 << 16, 5) + struct.pack('=II', 5, 8 << 16 | 1)
+                  + struct.pack('=III', 1, 12 << 16, 6))
+    elif kind == 'speed':           # how long 200,000 messages take, as drawing programs send them, then one answer
+        t = b'wl_compositor\0\0\0'
+        s.sendall(struct.pack('=IIII', 2, 40 << 16, offers['wl_compositor'], 14) + t + struct.pack('=II', 1, 4) + struct.pack('=III', 4, 12 << 16, 5))
+        one = struct.pack('=II4i', 5, 24 << 16 | 2, 0, 0, 9, 9) + struct.pack('=III', 1, 12 << 16, 6)
+        t0, n = time.time(), 0
+        s.settimeout(20)
+        for _ in range(400):        # each time 250 and an answer
+            s.sendall(one[:24] * 249 + one)
+            got = b''
+            while struct.pack('=II', 1, 12 << 16 | 1) not in got:
+                got += s.recv(65536)
+        print('microseconds a message:', round((time.time() - t0) * 10, 1), flush=True)
+        sys.exit()
     elif kind == 'garbage':
         s.sendall(struct.pack('=II', 77, 8 << 16 | 3))      # to an object that doesn't exist
     elif kind == 'palette':

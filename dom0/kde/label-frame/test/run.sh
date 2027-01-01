@@ -76,6 +76,7 @@ grep -qx xdg_wm_base <<< "$o" && [ -z "$x" ] ; ok $? "a qube isn't offered palet
 grep -q 'still connected' <<< "$o" ; ok $? 'a program that only looks stays connected'
 n=$(WAYLAND_DISPLAY="$R/kwin-test" python3 "$HERE/app.py" number x)
 raw palette "$n" | grep -q 'hung up' ; ok $? 'a program that asks for the palettes all the same is hung up on'
+raw old x | grep -q 'still connected' ; ok $? 'a request newer than agreed is left out, without an end'
 raw garbage x | grep -q 'hung up' ; ok $? 'a program that talks nonsense is hung up on'
 l=$(js "$LIST") ; [ "$(grep -c '^\[' <<< "$l")" = 4 ] ; ok $? "and the same qube's other window stays"
 kill -0 $KWIN 2>/dev/null ; ok $? 'KWin is still the same'
