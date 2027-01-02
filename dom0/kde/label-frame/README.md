@@ -52,14 +52,16 @@ label-frame.py --answer --socket "$XDG_RUNTIME_DIR/answers" COMMAND...
 Nothing in dom0 relies on this; it's only for looks. Programs that build their tools into the title bar (a header bar, as GNOME's do) keep that bar inside the frame, as on X11.
 `gtk3.css` and `gtk4.css`, added to the qube's `~/.config/gtk-3.0/gtk.css` and `gtk-4.0/gtk.css`, take away the empty rim that GTK keeps for the shadows of
 such windows and of menus. `firefox-menus.js` does the same for Firefox's menus: copy it to `/etc/firefox/defaults/pref/label-frame.js` in
-the template. Programs that bring a shadow of their own, such as Chromium with its menus, keep that rim inside the frame, in black. Chromium's windows lose theirs
-with "Use system title bar and borders" in its settings; for its menus it has no setting.
+the template. `no-shadow.py`, in place of `label-frame.py --answer` and with the same options, does it for programs that draw their own title bar and shadow and have no such
+setting, Chromium for one: their windows hear that they are tiled, and of windows and menus only the part goes on that the program itself calls its window.
+It needs `label-frame.py` and the table of interfaces beside it, and runs in the qube only.
 
 ## Build and test
 `build.sh OUT` makes the table of Wayland's interfaces from Fedora's packages. `test/run.sh KIT OUT` opens windows of GTK 3, GTK 4 and Qt as four qubes under a KWin of
 its own and looks at frames, colours on the screen, titles, sizes, menus, full screen, what is offered, nonsense, parts outside of a window, and the end.
 `test/copy.sh KIT OUT` copies and pastes within a qube and looks that nothing arrives in another one. `test/between.sh KIT OUT` presses Ctrl+Shift+C and V in the
-windows of two qubes, with a stand-in for Qubes' policy; it makes `/run/qubes`, so it is for a container only. `test/menus.sh KIT OUT` looks that the menus of GTK and Firefox have no black
+windows of two qubes, with a stand-in for Qubes' policy; it makes `/run/qubes`, so it is for a container only. `test/shadow.sh KIT OUT CHROMIUM` looks at
+Chromium's window and menu, and that clicks hit. `test/menus.sh KIT OUT` looks that the menus of GTK and Firefox have no black
 edge with these settings. GitHub runs all of them on Fedora 41 for every change.
 
 State: new, used with KWin 6.4. `../desktop` switches its own window frame on with virtio-gpu only while every such qube comes through here.
