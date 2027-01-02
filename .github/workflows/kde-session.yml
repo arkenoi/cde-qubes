@@ -1,0 +1,53 @@
+name: Plasma beside Xfce
+# dom0's desktop in a virtual machine, with Qubes' own packages for it and real logins: dom0/kde/session/test. Pictures of the CDE panel's trial
+# data only. The CDE kit isn't kept: Qubes Top, which is in it, has no licence.
+on:
+  push:
+    branches: [main]
+    paths: ["dom0/kde/session/**", "dom0/kde/desktop/**", "dom0/install-dom0.sh", ".github/workflows/kde-session.yml"]
+  pull_request:
+    paths: ["dom0/kde/session/**", "dom0/kde/desktop/**", "dom0/install-dom0.sh", ".github/workflows/kde-session.yml"]
+permissions:
+  contents: read
+jobs:
+  vm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with: {submodules: true}
+      - name: room, emulator
+        run: |
+          sudo nohup rm -rf /usr/local/lib/android /opt/ghc > /dev/null 2>&1 &
+          df -h / | tail -1
+          sudo apt-get -qq update && sudo apt-get -qq install -y qemu-system-x86 imagemagick libgtk-3-0t64 > /dev/null ; sudo chmod 666 /dev/kvm ; mkdir -p "$RUNNER_TEMP/vm" "$RUNNER_TEMP/out"
+      - uses: actions/cache/restore@v4
+        id: disk
+        with: {path: "${{ runner.temp }}/vm", key: "disk-${{ hashFiles('dom0/kde/session/test/image.sh', 'dom0/kde/session/test/qubes*') }}"}
+      - uses: actions/cache@v4
+        with: {path: "${{ runner.temp }}/kits", key: "kits-${{ hashFiles('dom0/kde/**', '!dom0/kde/session/**', 'src/**', '.git/modules/dom0/*/HEAD') }}"}
+      - name: the CDE kit and the machine's disk
+        run: |
+          { [ -x "$RUNNER_TEMP/kits/cde-desktop/cde-desktop" ] || dom0/kde/build.sh "$RUNNER_TEMP/kits" ; } > "$RUNNER_TEMP/out/build.log" 2>&1 & b=$!
+          [ -s "$RUNNER_TEMP/vm/initrd" ] || docker run --rm --privileged -v "$PWD/dom0/kde/session/test:/t:ro" -v "$RUNNER_TEMP/vm:/o" fedora:41 bash /t/image.sh /o
+          ./build.sh > "$RUNNER_TEMP/out/build-xfce.log" 2>&1 || { tail -20 "$RUNNER_TEMP/out/build-xfce.log" ; exit 1 ; }
+          wait $b || { tail -40 "$RUNNER_TEMP/out/build.log" ; exit 1 ; } ; sudo chown -R "$(id -u)" "$RUNNER_TEMP/vm"
+      - uses: actions/cache/save@v4
+        if: steps.disk.outputs.cache-hit != 'true'
+        with: {path: "${{ runner.temp }}/vm", key: "${{ steps.disk.outputs.cache-primary-key }}"}
+      - name: Xfce, install, Plasma, CDE, Xfce, back
+        run: dom0/kde/session/test/run.sh "$RUNNER_TEMP/vm" "$PWD" "$RUNNER_TEMP/kits/cde-desktop" "$RUNNER_TEMP/out"
+      - name: errors
+        if: always()
+        run: tail -n 40 "$RUNNER_TEMP/out/journal-errors.txt" || tail -n 60 /tmp/vm.console
+      - name: the pictures, small, in the log
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/out" && for f in *.png ; do convert "$f" -resize 800x -quality 50 /tmp/p.jpg && echo "PICTURE $f $(base64 -w0 /tmp/p.jpg)" ; done || true
+      - name: one file for dom0
+        run: dom0/kde/session/pack.sh "$RUNNER_TEMP/kits/cde-desktop" "$RUNNER_TEMP/plasma-kit.tar"
+      - uses: actions/upload-artifact@v4
+        with: {name: plasma-kit, path: "${{ runner.temp }}/plasma-kit.tar", retention-days: 90}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: session, path: "${{ runner.temp }}/out", retention-days: 14}

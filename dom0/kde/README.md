@@ -10,6 +10,7 @@ try its parts without installing anything. The Xfce installation isn't touched b
 | `label-frame/` | KWin's frame in the label's colour for qubes' native Wayland windows ([README](label-frame/README.md)) |
 | `kwin/` | KWin 6.4.4 with three corrections, for the virtio-gpu preview only ([README](kwin/README.md)) |
 | `panel/` | the CDE panel in place of Plasma's own panel, and `cde-panel` to try it ([README](panel/README.md)) |
+| `session/` | Plasma itself beside Xfce, with the settings that Qubes needs, and a way back ([README](session/README.md)) |
 | `pointers/` | the X server's own pointers as a theme for Wayland, and the script that made it |
 | `tray-icons/` | WiFi, cable, Tor, VPN and sound icons for lq-tray of [Liteqube](https://github.com/arkenoi/liteqube) (its option `pictures=`), and their generator |
 

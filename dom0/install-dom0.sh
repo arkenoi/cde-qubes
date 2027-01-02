@@ -445,6 +445,7 @@ Exec=sh -c '[ -x "$STATE/quit-xfce-panel" ] && "$STATE/quit-xfce-panel" & exec "
 Icon=cdepanel
 Terminal=false
 StartupNotify=false
+OnlyShowIn=XFCE;
 X-XFCE-Autostart-Phase=Panel
 X-GNOME-Autostart-Delay=5
 EOF

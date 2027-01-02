@@ -1,0 +1,309 @@
+#!/bin/bash
+# plasma-beside: KDE Plasma on Wayland beside Xfce, for the dom0 of Qubes 4.3. Xfce stays as it is, and stays the preselected session.
+#   plasma-beside look       looks only, and says what could be different on this machine
+#   plasma-beside install    downloads and installs Plasma, takes over keyboard, screen and lock settings from Xfce. Run it in Xfce
+#   plasma-beside check      in Plasma, after the first login: is everything as it should be?
+#   plasma-beside back       takes Plasma out again and puts everything back. Run it in Xfce
+# Run it as dom0's user, not as root; it uses sudo. An installation goes on by itself if this window is closed.
+# Nothing of Qubes is changed, no qube is started or stopped. Saved files and logs: /var/lib/plasma-beside
+set -u -o pipefail ; export LC_ALL=C.UTF-8
+SELF="$(readlink -f "$0")" ; KIT="$(dirname "$SELF")" ; STATE=/var/lib/plasma-beside ; LIB=/usr/local/libexec/plasma-beside
+PACKAGES="kde-settings-qubes qubes-desktop-linux-common-wayland plasma-pa"
+NEED_MB=2560 ; MASK="sddm.service avahi-daemon.service avahi-daemon.socket"
+OURS_ETC="/etc/xdg/Xwayland-session.d/50-plasma-beside /etc/xdg/autostart/plasma-beside.desktop /etc/xdg/plasma-workspace/env/50-plasma-beside.sh"
+# an update of one of these could need a restart of dom0 or change how qubes run, so an installation never brings one along
+NEVER='^(xen|kernel|qubes-(core|gui|vmm|libvirt|db|mgmt|release)|libvirt|python3-(qubes|xen)|systemd|glibc|lightdm|xorg-x11-server-Xorg|xorg-x11-drv|mesa|linux-firmware|intel-gpu|lvm2|dracut|grub)'
+
+die() { echo "STOPPED: $*" >&2 ; exit 1 ; }
+say() { echo "== $*" ; }
+free_mb() { df --output=avail -BM / | tail -1 | tr -dc 0-9 ; }
+packages() { rpm -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort ; }
+in_plasma() { pgrep -u "${WHO:-$(id -u)}" -x 'kwin_wayland|kwin_x11|plasmashell' >/dev/null ; }
+xf() { timeout 5 xfconf-query -c "$1" -p "$2" 2>/dev/null ; }
+
+# ------------------------------------------------------------------ what this machine is like
+outputs() {     # "name width height rate" of each screen in use, as X says it
+    xrandr --current 2>/dev/null | awk '/^[^ ]/ {name = $2 == "connected" ? $1 : ""}
+        /^ / && name != "" {for (i = 2; i <= NF; i++) if ($i ~ /\*/) {r = $i; gsub(/[*+]/, "", r); split($1, s, "x"); print name, s[1], s[2] + 0, r}}' ; }
+keyboard() { setxkbmap -query 2>/dev/null | sed -n "s/^$1: *//p" ; }
+lock_minutes() {    # Xfce's locker; prints nothing when it isn't used
+    [ "$(xf xfce4-screensaver /saver/enabled)" != false ] && [ "$(xf xfce4-screensaver /lock/enabled)" != false ] || { echo off ; return ; }
+    echo $(( $(xf xfce4-screensaver /saver/idle-activation/delay || echo 5) + $(xf xfce4-screensaver /lock/saver-activation/delay || echo 0) )) ; }
+off_minutes() {     # the power manager switches the screen off
+    [ "$(xf xfce4-power-manager /xfce4-power-manager/dpms-enabled)" != false ] || { echo off ; return ; }
+    local m ; m=$(xf xfce4-power-manager /xfce4-power-manager/dpms-on-ac-off || echo 15) ; [ "$m" != 0 ] && echo "$m" || echo off ; }
+facts() {
+    echo "layout=$(keyboard layout)" ; echo "variant=$(keyboard variant)" ; echo "options=$(keyboard options)" ; echo "model=$(keyboard model)"
+    echo "lock=$(lock_minutes)" ; echo "off=$(off_minutes)" ; outputs | sed 's/^/output=/' ; }
+entry_in_plasma() {     # would this autostart entry run in Plasma, too?
+    ! grep -qiE '^Hidden=true' "$1" && { ! grep -q '^OnlyShowIn=' "$1" || grep -qE '^OnlyShowIn=(.*;)?KDE(;|$)' "$1" ; } && ! grep -qE '^NotShowIn=(.*;)?KDE(;|$)' "$1" ; }
+
+own_shortcuts() {   # those that differ from what Xfce and Qubes come with
+    local name value esc came=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+    timeout 5 xfconf-query -c xfce4-keyboard-shortcuts -lv 2>/dev/null | sed -n 's,^/commands/custom/,,p' | grep -vE '^override|/startup-notify ' | while read -r name value ; do
+        esc=$(sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<< "$name")
+        grep -F "name=\"$esc\"" "$came" 2>/dev/null | sed 's/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&apos;/'"'"'/g; s/&amp;/\&/g' | grep -qF "value=\"$value\"" || echo "$name  $value"
+    done ; }
+
+look() {
+    local x f d s
+    say "This machine"
+    grep -h . /etc/qubes-release | head -1
+    echo "kernel $(uname -r), $(rpm -q xen 2>/dev/null)"
+    echo "space on /: $(free_mb) MB free, $NEED_MB needed"
+    awk '/^MemTotal/ {t = $2} /^MemAvailable/ {a = $2} END {printf "memory of dom0: %d MB, %d MB free for programs. Plasma needs about 600 MB more than Xfce.\n", t / 1024, a / 1024}' /proc/meminfo
+    for x in /sys/class/drm/card[0-9]* ; do case "$x" in *-*) ;; *) [ ! -e "$x/device/driver" ] || echo "graphics: driver $(basename "$(readlink -f "$x/device/driver")"), device $(cat "$x/device/vendor" "$x/device/device" 2>/dev/null | paste -sd:)" ;; esac ; done
+    tr ' ' '\n' < /proc/cmdline | grep -E '^(i915|xe|module_blacklist|nomodeset|video)' | sed 's/^/  boot option /'
+    echo "session now: ${XDG_CURRENT_DESKTOP:-?} on ${XDG_SESSION_TYPE:-?}"
+
+    say "Screens"
+    if [ -n "$(outputs)" ] ; then outputs | while read -r f x d s ; do echo "  $f: ${x}x$d at $s pictures a second. Plasma gets the same, and scale 1." ; done
+    else echo "  X doesn't say (run this in a terminal in Xfce). Plasma would choose by itself." ; fi
+
+    say "Keyboard"
+    echo "  layouts \"$(keyboard layout)\", options \"$(keyboard options)\""
+    case "$(keyboard layout)" in
+        "") echo "  X doesn't say (run this in a terminal in Xfce)" ;;
+        *,*) grep -q grp: <<< "$(keyboard options)" || echo "  ATTENTION: no keys to switch the layout are set in X. If you have some, Xfce sets them in another way, and Plasma needs them in its settings." ;;
+        *) echo "  One layout only. If you have more, they are set in another way, and Plasma needs them in its settings." ;; esac
+
+    say "Lock and sleep"
+    echo "  lock after: $(lock_minutes) minutes; screen off after: $(off_minutes) minutes. Plasma gets the same."
+    echo "  sleep when idle: $(xf xfce4-power-manager /xfce4-power-manager/inactivity-on-ac || echo never) in Xfce (14 and less is never). In Plasma: never."
+
+    say "Login"
+    echo "  login manager: $(basename "$(readlink -f /etc/systemd/system/display-manager.service)")"
+    grep -hsE '^ *(autologin-user|user-session|autologin-session)=' /etc/lightdm/lightdm.conf /etc/lightdm/lightdm.conf.d/*.conf | sed 's/^/  /'
+
+    say "What you have in Xfce"
+    if [ -d "$HOME/.themes/cdetheme" ] ; then echo "  CDE panel and theme: installed for Xfce. cde-desktop can use the same settings in Plasma."
+    else echo "  CDE panel and theme: not installed" ; fi
+    x=$(timeout 5 xfconf-query -c xfce4-panel -p /plugins -lv 2>/dev/null | awk '$1 ~ /^\/plugins\/plugin-[0-9]+$/ {print $2}' | grep -vxE 'separator|tasklist|systray|statusnotifier|clock|applicationsmenu|pager|showdesktop|actions|launcher|directorymenu|power-manager-plugin|pulseaudio|notification-plugin|windowmenu' | sort -u | paste -sd' ')
+    [ -z "$x" ] || echo "  Plug-ins of Xfce's panel that Plasma doesn't have: $x"
+    if [ -x /usr/local/bin/lq-tray ] ; then
+        if grep -qa foreground-kde /usr/local/bin/lq-tray ; then echo "  Liteqube's tray icons (lq-tray): new enough for Plasma"
+        else echo "  Liteqube's tray icons (lq-tray): TOO OLD for Plasma, they would be dark. Version 0.3.3 or newer is needed." ; fi
+    else echo "  Liteqube's tray icons (lq-tray): not installed in dom0" ; fi
+    x=$(own_shortcuts) ; [ -z "$x" ] || { echo "  Your own shortcuts for commands. Plasma doesn't take them over:" ; sed 's/^/    /' <<< "$x" ; }
+
+    say "Programs that start at login, and would in Plasma, too"
+    for f in "$HOME"/.config/autostart/*.desktop /etc/xdg/autostart/*.desktop ; do
+        [ -e "$f" ] || continue ; [ "${f#/etc}" = "$f" ] || [ ! -e "$HOME/.config/autostart/$(basename "$f")" ] || continue
+        entry_in_plasma "$f" || continue
+        case "$(basename "$f")" in cdepanel-qubes.desktop) echo "  $(basename "$f"): the CDE panel for Xfce. The installation limits it to Xfce." ;; *) echo "  $(basename "$f" .desktop)" ;; esac ; done
+
+    say "Packages"
+    if rpm -q kde-settings-qubes >/dev/null ; then echo "  Plasma is installed already: $(rpm -q kwin plasma-workspace | paste -sd' ')" ; else echo "  Plasma isn't installed." ; fi
+    [ ! -e "$STATE" ] || echo "  This script has installed it here: $(sudo -n cat "$STATE/steps" 2>/dev/null | tail -1)"
+    say "Nothing was changed."
+}
+
+# ------------------------------------------------------------------ as root, in a unit of its own
+home_files() { ( cd "$HOME_DIR" && find .config .local .cache .gtkrc* .kde* -xdev \( -type f -o -type l \) 2>/dev/null | sort ) ; }
+etc_files() { ( cd / && find etc -xdev \( -type f -o -type l \) ! -path 'etc/lvm/*' | sort ) ; }
+xsession() { sed -n 's/^\(XSession\|Session\)=//p' "/var/lib/AccountsService/users/$WHO" 2>/dev/null | head -1 ; }
+fetched() { find /var/lib/qubes/updates/rpm -name '*.rpm' 2>/dev/null | sort ; }
+
+download() {
+    [ "$(free_mb)" -ge $NEED_MB ] || die "only $(free_mb) MB free on /"
+    [ -e "$STATE/fetched-before" ] || fetched > "$STATE/fetched-before"
+    local try
+    for try in 1 2 3 4 5 6 ; do       # the qube for updates may have just started and then refuses for a while
+        echo "-- $(date +%T) download, try $try"
+        # shellcheck disable=SC2086
+        qubes-dom0-update -y --downloadonly --setopt=install_weak_deps=0 $PACKAGES < /dev/null && break
+        [ $try != 6 ] || die "the download failed. Nothing was installed."
+        sleep 40
+    done
+    say "fetched $(fetched | comm -13 "$STATE/fetched-before" - | wc -l) packages, $(free_mb) MB free"
+}
+plan() {        # dnf's own plan. New packages are fine, anything else is looked at
+    local other
+    # shellcheck disable=SC2086
+    dnf install --assumeno --setopt=install_weak_deps=0 --exclude='qubes-template-*' $PACKAGES > "$STATE/plan" 2>&1 < /dev/null
+    grep -qE '^Installing' "$STATE/plan" || { tail -20 "$STATE/plan" ; die "dnf has no plan. Nothing was installed." ; }
+    grep -qE '^(Removing|Downgrading|Reinstalling|Changing)' "$STATE/plan" && { grep -A5 -E '^(Removing|Downgrading|Reinstalling|Changing)' "$STATE/plan" ; die "dnf would take out installed packages. Nothing was installed." ; }
+    other=$(awk '/^Upgrading/ {on = 1; next} /^[^ ]/ {on = 0} on && $1 != "replacing" {print $1}' "$STATE/plan") ; echo "$other" > "$STATE/upgrades"
+    if [ -n "$other" ] ; then
+        echo "These installed packages would be updated along with it:" ; sed 's/^/  /' <<< "$other"
+        x=$(grep -E "$NEVER" <<< "$other") && { echo "$x" | sed 's/^/  not without you: /' ; die "update dom0 first. Nothing was installed." ; }
+    fi
+    grep -A6 '^Transaction Summary' "$STATE/plan" ; }
+save() {
+    [ ! -e "$STATE/packages-before" ] || { say "the state from before is saved already" ; return ; }
+    tar -C / --exclude=etc/lvm/archive --exclude=etc/lvm/backup -czf "$STATE/etc.tgz" etc || die "could not save /etc. Nothing was installed."
+    # shellcheck disable=SC2046
+    tar -C "$HOME_DIR" --ignore-failed-read --exclude=.local/share/Trash -czf "$STATE/home.tgz" $(cd "$HOME_DIR" && ls -d .config .local .themes .icons .gtkrc* .profile .bash_profile .bashrc .xprofile .Xresources 2>/dev/null)
+    cp -p "/var/lib/AccountsService/users/$WHO" "$STATE/account" 2>/dev/null
+    etc_files > "$STATE/etc-files-before" ; home_files > "$STATE/home-files-before"
+    packages > "$STATE/packages-before.new" && mv "$STATE/packages-before.new" "$STATE/packages-before" ; }
+fact() { sed -n "s/^$1=//p" "$STATE/facts" ; }
+user_file() { # NAME: from standard input into the user's .config, unless there is one
+    if [ -e "$HOME_DIR/.config/$1" ] ; then cat > /dev/null ; echo "  $1 exists and stays as it is" ; else install -o "$WHO" -g "$(id -gn "$WHO")" -m 600 /dev/stdin "$HOME_DIR/.config/$1" ; echo "$1" >> "$STATE/config-ours" ; fi ; }
+settings() {
+    local f p lock off
+    install -D -m 755 "$KIT/files/xwayland-session" /etc/xdg/Xwayland-session.d/50-plasma-beside
+    install -D -m 644 "$KIT/files/env.sh" /etc/xdg/plasma-workspace/env/50-plasma-beside.sh
+    for f in session-start layout-follow screens ; do install -D -m 755 "$KIT/files/$f" "$LIB/$f" ; done
+    install -m 644 "$KIT/files/plasma-beside.desktop" /etc/xdg/autostart/plasma-beside.desktop
+    fact output > "$LIB/outputs"
+    if [ -n "$(fact layout)" ] ; then user_file kxkbrc <<K
+[Layout]
+LayoutList=$(fact layout)
+VariantList=$(fact variant)
+Model=$(fact model)
+Options=$(fact options)
+ResetOldOptions=true
+Use=true
+K
+    fi
+    lock=$(fact lock) ; if [ "${lock:-off}" = off ] ; then printf '[Daemon]\nAutolock=false\n' ; else printf '[Daemon]\nAutolock=true\nLockOnResume=true\nTimeout=%s\n' "$lock" ; fi | user_file kscreenlockerrc
+    off=$(fact off)
+    for p in AC Battery LowBattery ; do
+        if [ "${off:-off}" = off ] ; then printf '[%s][Display]\nTurnOffDisplayWhenIdle=false\nDimDisplayWhenIdle=false\n\n' $p
+        else printf '[%s][Display]\nTurnOffDisplayWhenIdle=true\nTurnOffDisplayIdleTimeoutSec=%s\nDimDisplayWhenIdle=false\n\n' $p $((off * 60)) ; fi
+        printf '[%s][SuspendAndShutdown]\nAutoSuspendAction=0\nLidAction=0\n\n' $p ; done | user_file powerdevilrc
+    # no index of files; no wallet
+    printf '[Basic Settings]\nIndexing-Enabled=false\n' | user_file baloofilerc
+    printf '[Wallet]\nEnabled=false\nFirst Use=false\n' | user_file kwalletrc
+    systemctl --global mask unity-gtk-module.service        # loads a GTK module into Xfce's programs, too
+    f=/etc/xdg/autostart/geoclue-demo-agent.desktop         # asks for the location; of no use in dom0
+    [ ! -e "$f" ] || grep -q '^Hidden=true' "$f" || echo 'Hidden=true' >> "$f"
+    # the CDE panel for Xfce would start in Plasma, too
+    f="$HOME_DIR/.config/autostart/cdepanel-qubes.desktop"
+    if [ -e "$f" ] && ! grep -q '^OnlyShowIn=' "$f" ; then cp -p "$f" "$STATE/cdepanel-qubes.desktop" ; echo 'OnlyShowIn=XFCE;' >> "$f" ; fi
+}
+graphical() { local s ; for s in $(loginctl list-sessions --no-legend | awk '{print $1}') ; do
+    loginctl show-session "$s" -p Class -p Type -p State 2>/dev/null | paste -sd' ' | grep -E 'Class=user( |$)' | grep -E 'Type=(x11|wayland)' ; done ; }
+fresh() {       # lightdm reads its settings only when it starts: until then a Plasma login fails, and every login after it
+    local quiet=0
+    while [ $quiet -lt 3 ] ; do if [ -n "$(graphical)" ] ; then quiet=0 ; else quiet=$((quiet + 1)) ; fi ; sleep 1 ; done
+    systemctl restart lightdm ; [ ! -d "$STATE" ] || echo "$(date '+%F %T') login manager restarted" >> "$STATE/steps" ; }
+wait_for_logout() {
+    systemctl is-active --quiet plasma-beside-login && return 0
+    install -D -m 755 "$SELF" /run/plasma-beside/plasma-beside
+    systemd-run --quiet --collect --unit=plasma-beside-login bash /run/plasma-beside/plasma-beside root-fresh "$WHO" ; }
+root_install() {
+    rpm -q kde-settings-qubes > /dev/null && die "it is installed already"
+    in_plasma && die "$WHO is in Plasma"
+    download ; plan ; save
+    # shellcheck disable=SC2086
+    systemctl mask $MASK
+    # shellcheck disable=SC2086
+    dnf install -y --setopt=install_weak_deps=0 --exclude='qubes-template-*' $PACKAGES < /dev/null || die "dnf failed. \"back\" puts things back."
+    packages | comm -13 "$STATE/packages-before" - > "$STATE/packages-new" ; packages | comm -23 "$STATE/packages-before" - > "$STATE/packages-gone"
+    settings
+    fetched | comm -13 "$STATE/fetched-before" - | xargs -r rm -f
+    verify ; wait_for_logout
+    say "$(wc -l < "$STATE/packages-new") packages are new, $(free_mb) MB free" ; }
+verify() {
+    local bad=0 f
+    t() { if eval "$2" ; then echo "ok      $1" ; else echo "FAILED  $1" ; bad=1 ; fi ; }
+    t "lightdm is the login manager" '[ "$(readlink -f /etc/systemd/system/display-manager.service)" = /usr/lib/systemd/system/lightdm.service ]'
+    t "Xfce's programs are untouched" '! rpm -V xfce4-session xfwm4 xfce4-panel xfdesktop | grep -vE " c /"'
+    t "the login screen lists Wayland sessions" 'grep -rhs ^sessions-directory /usr/share/lightdm/lightdm.conf.d | tail -1 | grep -q wayland-sessions'
+    t "Plasma's Wayland session is there" '[ -e /usr/share/wayland-sessions/plasma.desktop ]'
+    t "XWayland gets Qubes' window sharing" '[ -x /usr/libexec/qubes/wrappers/Xwayland ] && [ -e /usr/lib/systemd/user/plasma-kwin_wayland.service.d/10-gui-daemon-shmoverride.conf ]'
+    t "sddm and avahi stay off" '[ "$(systemctl is-active $MASK | sort -u)" = inactive ]'
+    say "new programs that Xfce would start at login, too (none is good):"
+    for f in /etc/xdg/autostart/*.desktop ; do grep -qxF "${f#/}" "$STATE/etc-files-before" || grep -qE '^(OnlyShowIn=|Hidden=true|NotShowIn=.*XFCE)' "$f" || echo "        $f" ; done
+    [ $bad = 0 ] || die "see the lines with FAILED. \"back\" takes Plasma out again." ; }
+root_back() {
+    [ -e "$STATE/packages-before" ] || die "nothing is saved in $STATE, so there is nothing to put back"
+    in_plasma && die "$WHO is in Plasma: log out and choose Xfce first"
+    local f x
+    packages | comm -13 "$STATE/packages-before" - > "$STATE/now-new"
+    if [ -e "$STATE/packages-new" ] ; then comm -12 "$STATE/now-new" "$STATE/packages-new" ; else cat "$STATE/now-new" ; fi > "$STATE/remove"
+    # the new versions of packages that were there before stay; names of new packages only
+    if [ -s "$STATE/packages-gone" ] ; then
+        sed -E 's/-[^-]+-[^-]+$//' "$STATE/packages-gone" | sort -u > "$STATE/names-before"
+        while read -r x ; do grep -qxF "$(sed -E 's/-[^-]+-[^-]+$//' <<< "$x")" "$STATE/names-before" || echo "$x" ; done < "$STATE/remove" > "$STATE/remove.new" ; mv "$STATE/remove.new" "$STATE/remove" ; fi
+    if [ -s "$STATE/remove" ] ; then
+        xargs rpm -e --test < "$STATE/remove" || die "rpm refuses, probably because something installed later needs Plasma. Nothing was changed."
+        xargs rpm -e < "$STATE/remove" || echo "rpm complained, see above" ; fi
+    # shellcheck disable=SC2086
+    rm -f $OURS_ETC ; rm -rf $LIB
+    # shellcheck disable=SC2086
+    systemctl --global unmask unity-gtk-module.service ; systemctl unmask $MASK ; systemctl daemon-reload
+    f="$HOME_DIR/.config/autostart/cdepanel-qubes.desktop"
+    [ ! -e "$STATE/cdepanel-qubes.desktop" ] || { [ ! -e "$f" ] || cp -p "$STATE/cdepanel-qubes.desktop" "$f" ; }
+    # KDE's own files of the user are moved aside, not deleted
+    mkdir -p "$STATE/home-after"
+    home_files | comm -13 "$STATE/home-files-before" - | grep -iE '/(k[a-z0-9_.-]*rc|k(win|ded|screen|activity|cache|glob|conf|syco|sm|xkb|wallet|io|rash|runner)[^/]*(/.*)?|.*(plasma|kde|kwin|powerdevil|baloo|breeze|krunner|ksycoca|qtproject).*|gtk-[34]\.0/(colors\.css|settings\.ini)|gtkrc(-2\.0)?|(xsettingsd|libaccounts-glib|klipper)/.*|glib-2\.0/settings/keyfile|powermanagementprofilesrc|trolltech\.conf)$' |
+        while read -r f ; do mkdir -p "$STATE/home-after/$(dirname "$f")" ; mv "$HOME_DIR/$f" "$STATE/home-after/$f" ; done
+    # KDE adds a line to the user's styles for GTK, which Xfce's programs read, too
+    for f in .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css ; do
+        x="$(tar -xzOf "$STATE/home.tgz" "$f" 2>/dev/null)" ; [ -e "$HOME_DIR/$f" ] && ! grep -q "^@import 'colors.css';" <<< "$x" || continue
+        sed -i "/^@import 'colors.css';$/d" "$HOME_DIR/$f"
+        [ -s "$HOME_DIR/$f" ] || grep -qxF "$f" "$STATE/home-files-before" || { rm -f "$HOME_DIR/$f" ; continue ; }
+        [ "$x" != "$(cat "$HOME_DIR/$f")" ] || tar -C "$HOME_DIR" -xzpf "$STATE/home.tgz" "$f" ; done
+    if [ -e "$STATE/account" ] && [ "$(xsession)" != "$(sed -n 's/^\(XSession\|Session\)=//p' "$STATE/account" | head -1)" ] ; then
+        systemctl stop accounts-daemon ; cp -p "$STATE/account" "/var/lib/AccountsService/users/$WHO" ; systemctl start accounts-daemon ; fi
+    wait_for_logout
+    say "packages that differ from before:" ; packages | diff "$STATE/packages-before" - && echo none
+    say "files in /etc that are new or gone:" ; etc_files | diff "$STATE/etc-files-before" - && echo none
+    x="$STATE-$(date +%Y%m%d-%H%M%S)" ; cp "$STATE/log" "$STATE/log-back" 2>/dev/null ; echo "$x" > /run/plasma-beside-old
+    say "$(free_mb) MB free" ; }
+
+in_unit() {     # WHAT: does it in a unit, so that it ends by itself when this window goes, and shows its log
+    local unit=plasma-beside-$1 t
+    ! systemctl is-active --quiet "$unit" || die "it is running already: sudo tail -f $STATE/log"
+    sudo install -d -m 700 "$STATE" && facts | sudo tee "$STATE/facts.now" > /dev/null || die "no sudo"
+    [ "$1" != install ] || sudo mv "$STATE/facts.now" "$STATE/facts"
+    sudo sh -c ": > $STATE/log" ; sudo systemd-run --quiet --unit="$unit" --property=RemainAfterExit=yes systemd-inhibit --who=plasma-beside --why="Plasma beside Xfce" --what=shutdown:sleep \
+        bash -c 'bash "$0" "root-$1" "$2" >> "$3/log" 2>&1 ; r=$? ; echo "$(date "+%F %T") $1 rc=$r" >> "$3/steps" ; echo "END $r" >> "$3/log"' "$SELF" "$1" "$(id -un)" "$STATE" || die "could not start it"
+    sudo tail -n +1 -f "$STATE/log" | sed '/^END [0-9]*$/q' | grep -v '^END ' &
+    t=$! ; trap 'echo ; echo "It goes on by itself. To see it: sudo tail -f '"$STATE"'/log" ; exit 130' INT
+    while ! sudo grep -q '^END ' "$STATE/log" ; do sleep 2 ; done ; trap - INT ; sleep 1 ; sudo pkill -f "^tail -n .1 -f $STATE/log" ; wait $t 2>/dev/null
+    sudo systemctl stop "$unit" 2>/dev/null ; sudo systemctl reset-failed "$unit" 2>/dev/null
+    sudo grep -q '^END 0$' "$STATE/log" ; }
+ask() { local a ; read -r -p "$1 [y/N] " a ; [ "$a" = y ] || die "nothing was changed" ; }
+
+check() {       # in Plasma, as the user
+    local bad=0 x p
+    t() { if eval "$2" ; then echo "ok      $1" ; else echo "FAILED  $1" ; bad=1 ; fi ; }
+    us() { timeout 20 systemctl --user "$@" ; }
+    p=$(pgrep -u "$(id -u)" -x kwin_wayland | head -1) ; [ -n "$p" ] || die "this isn't a Plasma session on Wayland"
+    t "Plasma's session is complete" 'us --quiet is-active graphical-session.target'
+    t "a panel runs: Plasma's or CDE's" 'us --quiet is-active plasma-plasmashell || us --quiet is-active cde-panel'
+    t "Xfce's panel and the CDE panel for Xfce don't run here" '! pgrep -u "$(id -u)" -x "xfce4-panel|xfwm4|xfdesktop" && ! pgrep -u "$(id -u)" -f cdetheme/startpanel'
+    t "no settings for Xfce's Qt programs here" 'x=$(sudo cat /proc/'"$p"'/environ | tr "\0" "\n") && [ -n "$x" ] && ! grep -E "^QT_(STYLE_OVERRIDE|QPA_PLATFORMTHEME)=(Windows|gtk)" <<< "$x"'
+    t "the keyboard layouts are those of Xfce" '[ "$(sed -n "s/^LayoutList=//p" ~/.config/kxkbrc 2>/dev/null)" = "$(sudo sed -n "s/^layout=//p" '$STATE/facts')" ]'
+    t "qubes get the layout (layout-follow)" 'pgrep -u "$(id -u)" -f plasma-beside/layout-follow > /dev/null'
+    t "programs of dom0 and of its services can open windows" 'timeout 5 xhost 2>/dev/null | grep -qi localgroup:qubes'
+    t "Qubes' GUI daemons are started for KDE, with the labels' colours" 'ls ~/.local/share/qubes-kde/*.colors > /dev/null'
+    for x in $(pgrep -u "$(id -u)" -x qubes-guid) ; do tr '\0' ' ' < /proc/$x/cmdline 2>/dev/null | grep -q _KDE_NET_WM_COLOR_SCHEME || { echo "FAILED  a GUI daemon without its label's colour: $(tr '\0' ' ' < /proc/$x/cmdline | grep -o -- '-N [^ ]*')" ; bad=1 ; } ; done
+    echo "screens: $(timeout 10 "$LIB/screens" say 2>&1 | paste -sd';')"
+    timeout 5 busctl --user call org.kde.KWin /KWin org.kde.KWin supportInformation 2>/dev/null | sed 's/\\n/\n/g' | grep -E '^(Compositing Type|OpenGL renderer string|KWin version):'
+    x=$(journalctl -q -b --user -p warning -u plasma-kwin_wayland -o cat --no-pager 2>/dev/null | grep -ciE 'atomic|pageflip|drm') ; echo "KWin's messages about the screen since the start: $x"
+    x=$(sudo journalctl -q -b -k -o cat --no-pager 2>/dev/null | grep -ciE 'i915.*(error|hang|reset|timed out)|GPU HANG') ; echo "messages about graphics errors in the kernel's log since the start: $x"
+    [ $bad = 0 ] && echo "All fine." || { echo "Something isn't as it should be, see FAILED." ; return 1 ; } ; }
+
+case "${1:-}" in
+root-*) [ "$(id -u)" = 0 ] || die "internal" ; WHO=$2 ; HOME_DIR=$(getent passwd "$WHO" | cut -d: -f6) ; [ -d "$HOME_DIR" ] || die "no home folder of $WHO" ;;
+look|install|back|check) [ "$(id -u)" != 0 ] || die "run it as dom0's user, not as root" ; grep -q 'R4\.3' /etc/qubes-release 2>/dev/null || die "this isn't the dom0 of Qubes 4.3" ;;
+*) sed -n '2,8s/^# \{0,1\}//p' "$SELF" ; exit 2 ;;
+esac
+case "$1" in
+look) look ;;
+check) check ;;
+install)
+    ! rpm -q kde-settings-qubes > /dev/null || die "Plasma is installed already"
+    [ "${XDG_SESSION_TYPE:-}" = x11 ] && [ -n "$(outputs)" ] || die "run it in a terminal in Xfce, so that it can take over your settings"
+    [ "$(basename "$(readlink -f /etc/systemd/system/display-manager.service)")" = lightdm.service ] || die "the login manager isn't lightdm, which this is made for"
+    [ "$(free_mb)" -ge $NEED_MB ] || die "only $(free_mb) MB free on /, $NEED_MB needed"
+    facts | sed 's/^/  /'
+    ask "Download about 500 MB and install Plasma beside Xfce, with these settings?"
+    in_unit install || die "see above"
+    echo ; echo "Done. Save your work and log out. The login screen goes away once for a moment and comes back; then choose \"Plasma (Wayland)\" at the top and log in. Your qubes keep running."
+    echo "If the screen stays dark: Ctrl+Alt+F2, log in, sudo systemctl restart lightdm, and choose Xfce." ;;
+back)
+    ! in_plasma || die "log out and choose Xfce first"
+    [ ! -e "$HOME/.local/share/cde-desktop/cde-desktop" ] || { echo "First the CDE look for Plasma:" ; "$HOME/.local/share/cde-desktop/cde-desktop" remove || die "that didn't work" ; }
+    ask "Take Plasma out again and put everything back?"
+    in_unit back || die "see above"
+    x=$(cat /run/plasma-beside-old) && sudo mv -T "$STATE" "$x" && sudo rm -f /run/plasma-beside-old && echo "Done. Xfce is as before; at your next logout the login screen goes away once for a moment. Saved files: $x" ;;
+root-install) root_install ;;
+root-back) root_back ;;
+root-fresh) fresh ;;
+esac

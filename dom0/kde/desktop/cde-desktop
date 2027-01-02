@@ -21,11 +21,14 @@ export XDG_RUNTIME_DIR="/run/user/$(id -u)" ; export DBUS_SESSION_BUS_ADDRESS="u
 US="$HOME/.local/share/cde-desktop" ; STATE="$US/state" ; ON="$US/on" ; UNITS="$HOME/.config/systemd/user"
 PLUGINS="${CDE_PLUGINS:-/usr/lib64/qt6/plugins/org.kde.kdecoration3}" ; SO=org.kde.cdeframe.so
 # folders that are ours alone. It is installed only when none of them exists, so they can be moved away as a whole.
+# Beside the CDE panel for Xfce (dom0/install-dom0.sh) they are shared instead: same settings, favourites and palette in both sessions. Only the
+# panel's program, .themes/cdetheme, is replaced by this kit's, which serves both; the one from before is kept and comes back with "remove".
 OURS=(.themes/cdetheme .config/CdePanel .local/share/cde-qubes .config/cde-qubes .cache/cde-qubes .config/qubes-top)
 PLASMA=(plasma-plasmashell plasma-xembedsniproxy) ; MINE=(cde-panel cde-helper cde-login)
 WIDGETS=(domains devices disk-space updates clipboard)
 VDM=(org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager)
 
+xfce_cde() { [ -e "$HOME/.local/share/cde-qubes/uninstall-dom0.sh" ] && [ -e "$HOME/.themes/cdetheme/scripts/cdepanel.py" ] && [ -s "$HOME/.config/CdePanel/config" ] ; }
 user() { timeout 60 systemctl --user "$@" ; }
 bus() { timeout 5 busctl --user "$@" ; }
 kwin_pid() { pgrep -u "$(id -u)" -x kwin_wayland | head -1 ; }
@@ -137,7 +140,8 @@ notes_taken() { bus call org.freedesktop.Notifications /org/freedesktop/Notifica
 switch_on() {
     local n i
     [ -s "$STATE/desktops" ] || save_desktops || { echo "could not save the present workspaces" ; return 1 ; }
-    n=$(python3 -c 'import json, sys; n = len(json.load(open(sys.argv[1]))["data"]); print(max(6, n + n % 2))' "$STATE/desktops")
+    n=$(sed -n 's/^nworkspaces: *\([0-9][0-9]*\) *$/\1/p' "$HOME/.config/CdePanel/config")
+    n=$(python3 -c 'import json, sys; n = len(json.load(open(sys.argv[1]))["data"]); print(max(int(sys.argv[2]), n + n % 2))' "$STATE/desktops" "${n:-6}")
     sed -i "s/^nworkspaces:.*/nworkspaces: $n/" "$HOME/.config/CdePanel/config"
     [ ! -e "$STATE/frame-failed" ] || mv "$STATE/frame-failed" "$STATE/frame-failed-before"
     theme keep || { echo "could not save the present settings" ; return 1 ; }
@@ -191,7 +195,7 @@ check() {
     [ ! -e "$US" ] || fail "it is installed already: ~/.local/share/cde-desktop/cde-desktop status. Nothing changed."
     [ ! -e "$HOME/.local/share/cde-panel-trial" ] || fail "the panel's trial is on; first, in its folder: ./cde-panel back. Nothing changed."
     [ ! -e /run/cde-frame ] && [ ! -e "$HOME/.cde-frame-old-settings" ] || fail "the frame's trial is on; first, in its folder: ./cde-frame back. Nothing changed."
-    for x in "${OURS[@]}" ; do [ ! -e "$HOME/$x" ] || fail "~/$x exists: CDE is installed already. Nothing changed." ; done
+    xfce_cde || for x in "${OURS[@]}" ; do [ ! -e "$HOME/$x" ] || fail "~/$x exists: CDE is installed already. Nothing changed." ; done
     [ ! -e "$PLUGINS/$SO" ] || fail "$PLUGINS/$SO exists already. Nothing changed."
     [ -n "$(kwin_pid)" ] || fail "no KWin Wayland session runs for this user. Nothing changed."
     user --quiet is-active plasma-plasmashell || fail "Plasma's panel isn't the service plasma-plasmashell here, so it couldn't be brought back. Nothing changed."
@@ -201,11 +205,18 @@ check() {
     unpack_modules && modules "$HERE/python" > /dev/null || fail "the panel's Python modules don't work here. Nothing changed."
     if why=$(frame_fits "$HERE/frame") ; then echo "KWin, Plasma, the panel's Python modules and the way back: fine."
     else echo "Plasma, the panel's Python modules and the way back: fine. Without the window frame: $why." ; fi
+    ! xfce_cde || echo "The CDE panel for Xfce is installed: both will share its settings, and it gets this kit's version of the panel."
 }
 place() {           # our files into the home folder. Files that exist stay as they are; the list has those that are ours.
-    local f t="$STATE/new"
+    local f x t="$STATE/new"
     mkdir -p "$t" && tar -C "$t" -xJf "$HERE/home.tar.xz" || return 1
     grep -rlI -e '@HOME@' -e '@MODULES@' "$t" | while read -r f ; do sed -i "s|@HOME@|$HOME|g; s|@MODULES@|$(cat "$US/modules")|g" "$f" ; done
+    if [ -e "$STATE/beside" ] ; then
+        x="$HOME/.config/autostart/cdepanel-qubes.desktop"      # Xfce's panel is for Xfce only
+        [ ! -e "$x" ] || grep -q '^OnlyShowIn=' "$x" || echo 'OnlyShowIn=XFCE;' >> "$x"
+        ! pgrep -u "$(id -u)" -f cdetheme/scripts/cdepanel.py >/dev/null || return 1
+        mkdir -p "$STATE/xfce" && mv -T "$HOME/.themes/cdetheme" "$STATE/xfce/cdetheme" || return 1
+    fi
     for f in "${OURS[@]}" .local/share/icons/{NsCDE,cde} ; do       # whole folders first
         [ -e "$t/$f" ] && [ ! -e "$HOME/$f" ] && mkdir -p "$(dirname "$HOME/$f")" && mv -T "$t/$f" "$HOME/$f" && echo "$f" >> "$STATE/files"
     done
@@ -219,10 +230,12 @@ place() {           # our files into the home folder. Files that exist stay as t
 put_away() {        # all of it into one folder; nothing is deleted
     local x old
     user --quiet disable "${MINE[@]}" 2>/dev/null
-    for x in "${OURS[@]}" .local/share/color-schemes/CDE.colors ; do [ ! -e "$HOME/$x" ] || { mkdir -p "$STATE/old/$(dirname "$x")" && mv -T "$HOME/$x" "$STATE/old/$x" ; } ; done
+    local shared=("${OURS[@]}") ; [ ! -e "$STATE/beside" ] || shared=(.local/share/cde-qubes/backup/files)
+    for x in "${shared[@]}" .local/share/color-schemes/CDE.colors ; do [ ! -e "$HOME/$x" ] || { mkdir -p "$STATE/old/$(dirname "$x")" && mv -T "$HOME/$x" "$STATE/old/$x" ; } ; done
     [ ! -e "$STATE/files" ] || while read -r x ; do
         [ ! -e "$HOME/$x" ] && [ ! -L "$HOME/$x" ] || { mkdir -p "$STATE/old/$(dirname "$x")" && mv -T "$HOME/$x" "$STATE/old/$x" ; }
     done < "$STATE/files"
+    [ ! -e "$STATE/xfce/cdetheme" ] || mv -T "$STATE/xfce/cdetheme" "$HOME/.themes/cdetheme" || echo "the panel for Xfce is still in $STATE/xfce/cdetheme"
     [ ! -e "$PLUGINS/$SO" ] || sudo mv "$PLUGINS/$SO" "$STATE/" || echo "could not move $PLUGINS/$SO away; KWin doesn't use it any more"
     user daemon-reload ; fc-cache "$HOME/.local/share/fonts" 2>/dev/null
     old="$HOME/.local/share/cde-desktop-old-$(date +%Y%m%d-%H%M%S)" ; mv -T "$US" "$old" && echo "Its files are in $old; you may delete that folder."
@@ -233,8 +246,11 @@ installed() { [ -e "$STATE/installed" ] || fail "it isn't installed" ; }
 case "${1:-}" in
 check) check ;;
 install)
-    check ; trap 'undo "Stopped."' INT TERM HUP
-    mkdir -p "$STATE" && cp "$HERE/cde-desktop" "$US/" && cp -r "$HERE/python" "$US/python" && cp -r "$HERE/frame" "$US/frame" && : > "$STATE/files" \
+    check
+    mkdir -p "$STATE" || fail "no room for its files"
+    ! xfce_cde || touch "$STATE/beside" || fail "no room for its files"
+    trap 'undo "Stopped."' INT TERM HUP
+    cp "$HERE/cde-desktop" "$US/" && cp -r "$HERE/python" "$US/python" && cp -r "$HERE/frame" "$US/frame" && : > "$STATE/files" \
         && modules "$US/python" > "$US/modules" 2>/dev/null || undo "Could not copy the files."
     place || undo "Could not put the files in place."
     if plugin_fits "$US/frame" >/dev/null ; then sudo install -m 644 "$US/frame/$SO" "$PLUGINS/$SO" || echo "No sudo, so the window frames stay KDE's." ; fi

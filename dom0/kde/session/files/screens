@@ -1,0 +1,42 @@
+#!/usr/bin/python3
+"""plasma-beside: screens set | say. set: each screen gets the size and rate that it had in Xfce (the file outputs beside this), and scale 1."""
+import json
+import os
+import subprocess
+import sys
+
+
+def same(a, b):     # X says HDMI-1 or DP1 where KWin says HDMI-A-1 or DP-1
+    def plain(name):
+        return name.replace('-A-', '').replace('-', '').upper()
+    return plain(a) == plain(b)
+
+
+def doctor(*args):
+    return subprocess.run(['kscreen-doctor', *args], stdout=subprocess.PIPE, universal_newlines=True, timeout=20, check=True).stdout
+
+
+screens = [o for o in json.loads(doctor('-j'))['outputs'] if o.get('connected') and o.get('enabled')]
+if sys.argv[1:] == ['say']:
+    for o in screens:
+        m = next((m for m in o['modes'] if m['id'] == o['currentModeId']), None)
+        print(o['name'], m and '%dx%d at %.2f' % (m['size']['width'], m['size']['height'], m['refreshRate']), 'scale', o['scale'])
+    sys.exit()
+
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outputs')) as f:
+    before = [line.split() for line in f if len(line.split()) == 4]
+changes = []
+for o in screens:
+    old = [b for b in before if same(b[0], o['name'])] or (before if len(before) == len(screens) == 1 else [])
+    if o['scale'] != 1:
+        changes.append('output.%s.scale.1' % o['name'])
+    if not old:
+        continue
+    _, w, h, rate = old[0]
+    modes = [m for m in o['modes'] if (m['size']['width'], m['size']['height']) == (int(w), int(h))]
+    best = min(modes, key=lambda m: abs(m['refreshRate'] - float(rate)), default=None)
+    if best and abs(best['refreshRate'] - float(rate)) < 1.5 and best['id'] != o['currentModeId']:
+        changes.append('output.%s.mode.%s' % (o['name'], best['id']))
+if changes:
+    print(changes)
+    doctor(*changes)
