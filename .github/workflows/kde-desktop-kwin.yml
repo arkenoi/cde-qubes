@@ -1,6 +1,7 @@
 name: CDE installation with the corrected KWin
-# The kit isn't kept as an artifact: Qubes Top, which is in it, has no licence.
+# KWIN_RUN is a run of the workflow that builds this KWin; its package is kept for a limited time, so name a newer run here when it is gone. The kit isn't kept as an artifact: Qubes Top, which is in it, has no licence.
 on:
+  workflow_dispatch:
   push:
     branches: [claude/project-thread-46gmgw]
     paths: [".github/workflows/kde-desktop-kwin.yml"]
