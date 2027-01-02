@@ -25,10 +25,19 @@ install -m 755 "$HERE/qubes-dom0-update" $M/usr/local/bin/ ; install -m 755 "$HE
 mkdir -p $M/var/lib/qubes/updates/rpm ; sed -i 's/^enabled *=.*/enabled=0/' $M/etc/yum.repos.d/*.repo
 printf '[qubes-dom0-cached]\nname=Qubes dom0 cached\nbaseurl=file:///var/lib/qubes/updates\ngpgcheck=0\nmetadata_expire=0\nenabled=1\n' > $M/etc/yum.repos.d/qubes-cached.repo
 for x in proc dev sys ; do mount --bind /$x $M/$x ; done
+cat > $M/etc/systemd/system/test-state.service <<'U'
+# how the machine can be reached, on its console
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'sleep 15 ; ip -br a ; ss -ltn ; systemctl status -n 15 --no-pager sshd systemd-networkd'
+StandardOutput=journal+console
+[Install]
+WantedBy=multi-user.target
+U
 chroot $M bash -eu <<'C'
 useradd -m -G wheel ark ; echo ark:qubes | chpasswd ; groupadd -f qubes ; gpasswd -a ark qubes >/dev/null
 echo 'ark ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/ark
-systemctl set-default graphical.target ; systemctl enable lightdm sshd systemd-networkd qubesd-stand-in 2>/dev/null || true
+systemctl set-default graphical.target ; systemctl enable lightdm sshd systemd-networkd test-state
 echo dom0 > /etc/hostname
 C
 cat > $M/etc/systemd/system/qubesd-stand-in.service <<'U'
@@ -38,6 +47,7 @@ ExecStart=/usr/bin/python3 /usr/local/bin/qubesd.py
 WantedBy=multi-user.target
 U
 chroot $M systemctl enable qubesd-stand-in
+chroot $M systemctl is-enabled lightdm sshd systemd-networkd qubesd-stand-in
 printf '[Match]\nName=e*\n[Network]\nDHCP=yes\n' > $M/etc/systemd/network/test.network
 echo '/dev/vda / ext4 defaults 0 0' > $M/etc/fstab ; sed -i 's/^SELINUX=.*/SELINUX=disabled/' $M/etc/selinux/config 2>/dev/null || true
 for s in qubesd qubes-core qubes-db-dom0 xenstored xenconsoled xen-init-dom0 libvirtd virtxend virtqemud qubes-qmemman ; do chroot $M systemctl mask $s 2>/dev/null || true ; done

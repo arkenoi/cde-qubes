@@ -5,7 +5,7 @@ cp "$D/key" /tmp/vmkey ; chmod 600 /tmp/vmkey ; S=(-q -i /tmp/vmkey -o StrictHos
 root() { ssh "${S[@]}" -p 2222 root@127.0.0.1 "$@" ; }
 vm() { python3 "$HERE/vm.py" "$@" ; }
 bad=0 ; ok() { local what=$1 ; shift ; if "$@" ; then echo "ok  $what" ; else echo "BAD $what" ; bad=1 ; fi ; }
-wait_for() { local i ; for i in $(seq "$1") ; do "${@:2}" >/dev/null 2>&1 && return 0 ; sleep 1 ; done ; echo "  waited $1 s for: ${*:2}" ; return 1 ; }
+wait_for() { local end=$((SECONDS + $1)) ; while [ $SECONDS -lt $end ] ; do "${@:2}" >/dev/null 2>&1 && return 0 ; sleep 1 ; done ; echo "  waited $1 s for: ${*:2}" ; return 1 ; }
 # a command as the user, with the environment of the session that runs now
 cat > /tmp/inside <<'I'
 #!/bin/bash
@@ -24,7 +24,7 @@ login() {   # SESSION PROGRAM: chosen as the menu of the login screen does it, t
 n=0
 state() { root 'cd / && { rpm -qa | sort ; find etc -xdev \( -type f -o -type l \) | sort ; cd /home/ark && find .config .local .themes .icons .xprofile -type f ! -path "*/cache/*" | sort ; }' ; }
 
-vm start "$D" ; wait_for 120 root true || { tail -40 /tmp/vm.console ; exit 1 ; }
+vm start "$D" ; wait_for 120 root true || { tail -90 /tmp/vm.console ; exit 1 ; }
 scp "${S[@]}" -P 2222 /tmp/inside root@127.0.0.1:/usr/local/bin/inside ; root 'chmod 755 /usr/local/bin/inside ; systemctl is-system-running --wait ; systemctl --failed --no-legend --plain | head'
 tar -C "$Q" --exclude=.git -cf - . | root 'mkdir -p /opt/q && tar -C /opt/q -xf - && chown -R ark /opt/q'
 tar -C "$Q/dom0/kde/session" -cf - plasma-beside files | root "mkdir -p $P && tar -C $P -xf - && chown -R ark $P" ; tar -C "$KIT" -cf - . | root 'mkdir -p /home/ark/cde && tar -C /home/ark/cde -xf - && chown -R ark /home/ark/cde && chmod +x /home/ark/cde/cde-desktop'
