@@ -20,11 +20,17 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc ; df -h / | tail -1
           sudo apt-get -qq update && sudo apt-get -qq install -y qemu-system-x86 > /dev/null ; sudo chmod 666 /dev/kvm ; mkdir -p "$RUNNER_TEMP/vm" "$RUNNER_TEMP/out"
+      - uses: actions/cache/restore@v4
+        id: disk
+        with: {path: "${{ runner.temp }}/vm", key: "disk-${{ hashFiles('dom0/kde/session/test/image.sh', 'dom0/kde/session/test/qubes*') }}"}
       - name: the CDE kit and the machine's disk
         run: |
           dom0/kde/build.sh "$RUNNER_TEMP/kits" > "$RUNNER_TEMP/out/build.log" 2>&1 & b=$!
-          docker run --rm --privileged -v "$PWD/dom0/kde/session/test:/t:ro" -v "$RUNNER_TEMP/vm:/o" fedora:41 bash /t/image.sh /o
+          [ -s "$RUNNER_TEMP/vm/initrd" ] || docker run --rm --privileged -v "$PWD/dom0/kde/session/test:/t:ro" -v "$RUNNER_TEMP/vm:/o" fedora:41 bash /t/image.sh /o
           wait $b || { tail -40 "$RUNNER_TEMP/out/build.log" ; exit 1 ; } ; sudo chown -R "$(id -u)" "$RUNNER_TEMP/vm"
+      - uses: actions/cache/save@v4
+        if: steps.disk.outputs.cache-hit != 'true'
+        with: {path: "${{ runner.temp }}/vm", key: "${{ steps.disk.outputs.cache-primary-key }}"}
       - name: Xfce, install, Plasma, CDE, Xfce, back
         run: dom0/kde/session/test/run.sh "$RUNNER_TEMP/vm" "$PWD" "$RUNNER_TEMP/kits/cde-desktop" "$RUNNER_TEMP/out"
       - name: errors
