@@ -17,7 +17,7 @@ In a Fedora 41 container, never in dom0, about 40 minutes:
 mkdir out && docker run --rm -v "$PWD/dom0/kde/kwin:/k:ro" -v "$PWD/out:/out" fedora:41 bash /k/build.sh /out
 ```
 
-GitHub's workflow "Corrected KWin" does the same, tests `label-frame` with the result, and keeps the packages for 90 days as the artifact `kwin`. They aren't signed by anyone. `SHA256SUMS` here has the checksums of the run it names;
+GitHub's workflow "Corrected KWin" does the same, tests `label-frame` with the result, and keeps the packages for 90 days as the artifact `kwin`. They aren't signed by anyone. `SHA256SUMS` here has the checksums of [run 53280299550](https://github.com/arkenoi/cde-qubes/actions/runs/53280299550);
 another build of the same source has other checksums.
 
 ## Use
