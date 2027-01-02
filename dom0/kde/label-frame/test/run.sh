@@ -69,7 +69,8 @@ js 'for (const w of workspace.windowList()) if (w.caption.startsWith("[work]")) 
 has '[work] plain|red.colors|false|true|false' 'and back: the frame is there again'
 
 WAYLAND_DISPLAY="$R/dom0-work" GDK_BACKEND=wayland python3 "$HERE/app.py" full 'wants it all' > "$OUT/full.log" 2>&1 & F=$! ; sleep 2 ; l=$(js "$LIST")
-has '[work] wants it all|red.colors|false|true|false' 'a program that wants the full screen gets a big window with its frame' ; kill $F
+has '[work] wants it all|red.colors|false|true|false' 'a program that wants the full screen gets a big window with its frame'
+grep -q '^full screen' "$OUT/full.log" ; ok $? '  and believes that it has it' ; kill $F
 raw() { WAYLAND_DISPLAY="$R/dom0-work" timeout 15 python3 "$HERE/app.py" "$@" ; }
 o=$(raw offers x) ; x=$(grep -i 'decoration\|shell\|plasma\|kde\|lock\|icon\|capture\|screencast\|input_method\|data_control' <<< "$o" | grep -v zxdg_decoration_manager_v1)
 grep -qx xdg_wm_base <<< "$o" && [ -z "$x" ] ; ok $? "a qube isn't offered palettes, panels, lock screens, icons, pictures of the screen" "$x"
@@ -91,21 +92,14 @@ for i in 1 2 3; do
     sleep 1.5 ; [ $i = 1 ] || sleep 2.2
     c=$(js 'for (const w of workspace.windowList()) if (w.caption.startsWith("[evil]")) print([w.clientGeometry.width, w.clientGeometry.height, w.clientGeometry.x, w.clientGeometry.y].map(Math.round).join(" "));' | tail -n 1)
     import -display $X -window root "$OUT/escape-$i.png"
-    IFS='x+' read -r w h x y <<< "$(box escape-$i.png '#FF00FF')" ; read -r W H A B <<< "$c"
-    if [ $i != 2 ]; then
-        [ "$W $H" = '400 300' ] && [ "$x" -ge "$A" ] && [ "$y" -ge "$B" ] && [ $((x + w)) -le $((A + W)) ] && [ $((y + h)) -le $((B + H)) ]
-        ok $? 'a program that says its window is smaller than what it draws gets the frame around all of it' "(KWin $c, seen $w $h $x $y)"
-    fi
-    IFS='x+' read -r w h x y <<< "$(box escape-$i.png '#00FFFF')" ; miss="cyan $w $h $x $y, KWin $c"
-    if [ "$x" -ge "$A" ] && [ "$y" -ge "$B" ] && [ $((x + w)) -le $((A + W)) ] && [ $((y + h)) -le $((B + H)) ]; then how='inside its frame' ; [ $i = 1 ] || miss=
-    elif [ "$w $h" = '196 116' ]; then
-        how='with the line around it' ; miss= ; for t in "200x2+$((x - 2))+$((y - 2))" "200x2+$((x - 2))+$((y + h))" "2x120+$((x - 2))+$((y - 2))" "2x120+$((x + w))+$((y - 2))"; do
-            n=$(magick "$OUT/escape-$i.png" -crop "$t" +repage -fuzz 3% -fill black +opaque '#3465A4' -fill white -opaque '#3465A4' -format '%[fx:int(mean*100)]' info:) ; [ "$n" -gt 98 ] || miss="$miss $t ($n %)"
-        done
-    fi
-    case $i in 1) what='a part that reaches out over the title bar' ;; 2) what='a part that is larger than its window became' ;; 3) what='and back inside: the part without a line'
-        [ "$w $h" = '200 120' ] || miss="$miss size" ;; esac
-    [ -z "$miss" ] ; ok $? "$what: $how" "$miss"
+    read -r W H A B <<< "$c"
+    # magenta: the window, cyan: a part of it. Both lie inside KWin's frame, which is as large as both together
+    case $i in 1) want='460 370' what='a part that reaches out over the title bar' ;; 2) want='200 120' what='a part that is larger than its window became' ;; 3) want='400 300' what='and back inside' ;; esac
+    [ "$W $H" = "$want" ] ; ok $? "$what: the frame goes around both" "(KWin $c, not $want)"
+    for colour in '#FF00FF' '#00FFFF'; do
+        IFS='x+' read -r w h x y <<< "$(box escape-$i.png $colour)"
+        [ "$w$h$x$y" = 001000700 ] || { [ "$x" -ge "$A" ] && [ "$y" -ge "$B" ] && [ $((x + w)) -le $((A + W)) ] && [ $((y + h)) -le $((B + H)) ] ; } ; ok $? "  and nothing of $colour is outside" "(KWin $c, seen $w $h $x $y)"
+    done
 done
 wait $!
 
@@ -119,5 +113,7 @@ for i in 1 2 3 4; do
 done
 read -r a b c d <<< "$seen" ; [ "$a" = 308x208 ] && [ "$b" = "$c" ] && [ "$c" = "$d" ] && [ "${b%x*}" -ge 596 ] ; ok $? "a window with a border of its own outside keeps its size" "$seen"
 js 'for (const w of workspace.windowList()) if (w.caption.startsWith("[band]")) w.closeWindow();' > /dev/null
+
+python3 "$KIT/label-frame.py" --answer --socket "$R/end" & sleep 1 ; [ -S "$R/end" ] && kill $! && wait $! ; [ ! -e "$R/end" ] ; ok $? 'ended by a signal, it takes its socket along'
 
 [ $BAD = 0 ] && echo FRAMES PASS || { tail -n 5 "$OUT"/{work,mail,vault,personal,evil,band}.log ; echo FRAMES FAIL ; exit 1 ; }

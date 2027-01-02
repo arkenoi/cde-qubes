@@ -89,11 +89,12 @@ def band(s, offers):
 if kind in ('gtk3', 'bar', 'full'):
     import gi
     gi.require_version('Gtk', '3.0')
-    from gi.repository import Gtk
+    from gi.repository import Gtk, Gdk
     w = Gtk.Window(title=title)
     w.set_default_size(300, 160)
     if kind == 'full':
         w.fullscreen()
+        w.connect('window-state-event', lambda _, e: print('full screen' if e.new_window_state & Gdk.WindowState.FULLSCREEN else 'not full screen', flush=True))
     if kind == 'bar':
         w.set_titlebar(Gtk.HeaderBar(title=title, show_close_button=True))
     w.add(Gtk.Label(label='the program'))
