@@ -9,6 +9,7 @@ parts come from elsewhere and keep their own licences:
 | `dom0/cde/icon_themes/NsCDE`, `browsers/firefox/chrome/icons`, `template/payload/share/claws-mail-themes/CDE` (resized and combined; full licence text in its COPYING) | NsCDE icon theme, [NsCDE/NsCDE](https://github.com/NsCDE/NsCDE) | GPL-3.0 |
 | `dom0/cde/scripts/colors` | colors.py 0.2.2 (PyPI) | MIT |
 | `dom0/qubes-top` (submodule) | [renehoj/qubes-top](https://github.com/renehoj/qubes-top), fork with the changes as commits | no licence file upstream |
+| `dom0/kde/kwin/*.patch` | changes to [KWin](https://invent.kde.org/plasma/kwin); `nested-commits.patch` and `frame-painted.patch` follow changes by KDE | LGPL-2.1, LGPL-3.0 or GPL-2.0-or-later, as the KWin files they change |
 | `fonts/charis-sil` | Charis SIL, SIL Global | SIL Open Font License 1.1 (`OFL.txt`) |
 | `dom0/icons/cdemotif-qubes.png` | `qubes-logo-icon.png` from qubes-artwork 4.3.9, renamed | CC BY-SA 4.0 or GPL-2.0 |
 

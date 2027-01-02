@@ -1,0 +1,40 @@
+Merge the states of a surface that is in both transactions.
+
+KDE's correction 352c1f4a95c5 (bug 529709, Xaver Hugl, in master), carried back to 6.4.4. Two things differ: the
+buffer's reference moves along with the state, and entries whose surface is gone aren't taken for the same.
+
+--- a/src/wayland/transaction.cpp
++++ b/src/wayland/transaction.cpp
+@@ -16,6 +16,8 @@
+ #include <xf86drm.h>
+ #endif
+ 
++#include <algorithm>
++
+ namespace KWin
+ {
+ 
+@@ -110,8 +112,21 @@
+ 
+ void Transaction::merge(Transaction *other)
+ {
+-    for (size_t i = 0; i < other->m_entries.size(); ++i) {
+-        m_entries.emplace_back(std::move(other->m_entries[i]));
++    for (TransactionEntry &otherEntry : other->m_entries) {
++        auto existing = m_entries.end();
++        if (otherEntry.surface) {
++            existing = std::find_if(m_entries.begin(), m_entries.end(), [&otherEntry](const TransactionEntry &entry) {
++                return entry.surface == otherEntry.surface;
++            });
++        }
++        if (existing == m_entries.end()) {
++            m_entries.emplace_back(std::move(otherEntry));
++            continue;
++        }
++        if (otherEntry.state->committed & SurfaceState::Field::Buffer) {
++            existing->buffer = std::move(otherEntry.buffer);
++        }
++        otherEntry.state->mergeInto(existing->state.get());
+     }
+     other->m_entries.clear();
+ }

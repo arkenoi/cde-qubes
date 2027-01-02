@@ -1,0 +1,146 @@
+Keep all waiting transactions in step when a subsurface or an extension of a surface goes away.
+
+Goes on top of nested-commits.patch.
+
+--- a/src/wayland/surface.cpp
++++ b/src/wayland/surface.cpp
+@@ -68,17 +68,9 @@ void SurfaceInterfacePrivate::addChild(SubSurfaceInterface *child)
+     current->subsurface.above.append(child);
+     pending->subsurface.above.append(child);
+ 
+-    if (subsurface.transaction) {
+-        subsurface.transaction->amend(q, [child](SurfaceState *state) {
+-            state->subsurface.above.append(child);
+-        });
+-    }
+-
+-    for (auto transaction = firstTransaction; transaction; transaction = transaction->next(q)) {
+-        transaction->amend(q, [child](SurfaceState *state) {
+-            state->subsurface.above.append(child);
+-        });
+-    }
++    Transaction::amendAll(q, [child](SurfaceState *state) {
++        state->subsurface.above.append(child);
++    });
+ 
+     child->surface()->setOutputs(outputs, primaryOutput);
+     if (preferredBufferScale.has_value()) {
+@@ -104,19 +96,15 @@ void SurfaceInterfacePrivate::removeChild(SubSurfaceInterface *child)
+     pending->subsurface.below.removeAll(child);
+     pending->subsurface.above.removeAll(child);
+ 
+-    if (subsurface.transaction) {
+-        subsurface.transaction->amend(q, [child](SurfaceState *state) {
+-            state->subsurface.below.removeOne(child);
+-            state->subsurface.above.removeOne(child);
+-        });
+-    }
++    // its place goes too
++    current->subsurface.position.remove(child);
++    pending->subsurface.position.remove(child);
+ 
+-    for (auto transaction = firstTransaction; transaction; transaction = transaction->next(q)) {
+-        transaction->amend(q, [child](SurfaceState *state) {
+-            state->subsurface.below.removeOne(child);
+-            state->subsurface.above.removeOne(child);
+-        });
+-    }
++    Transaction::amendAll(q, [child](SurfaceState *state) {
++        state->subsurface.below.removeOne(child);
++        state->subsurface.above.removeOne(child);
++        state->subsurface.position.remove(child);
++    });
+ 
+     Q_EMIT q->childSubSurfaceRemoved(child);
+     Q_EMIT q->childSubSurfacesChanged();
+@@ -503,17 +491,9 @@ void SurfaceInterface::removeExtension(RawSurfaceExtension *extension)
+ {
+     d->pending->extensions.erase(extension);
+ 
+-    if (d->subsurface.transaction) {
+-        d->subsurface.transaction->amend(this, [extension](SurfaceState *state) {
+-            state->extensions.erase(extension);
+-        });
+-    }
+-
+-    for (auto transaction = d->firstTransaction; transaction; transaction = transaction->next(this)) {
+-        transaction->amend(this, [extension](SurfaceState *state) {
+-            state->extensions.erase(extension);
+-        });
+-    }
++    Transaction::amendAll(this, [extension](SurfaceState *state) {
++        state->extensions.erase(extension);
++    });
+ }
+ 
+ bool SurfaceInterface::tearingDown() const
+--- a/src/wayland/transaction.cpp
++++ b/src/wayland/transaction.cpp
+@@ -17,6 +17,7 @@
+ #endif
+ 
+ #include <algorithm>
++#include <unordered_set>
+ 
+ namespace KWin
+ {
+@@ -42,8 +43,20 @@ bool TransactionEntry::isDiscarded() const
+     return !surface || surface->tearingDown() || surface->client()->tearingDown();
+ }
+ 
++static std::unordered_set<Transaction *> &allTransactions()
++{
++    static auto *transactions = new std::unordered_set<Transaction *>; // never freed, so that no transaction outlives it
++    return *transactions;
++}
++
+ Transaction::Transaction()
+ {
++    allTransactions().insert(this);
++}
++
++Transaction::~Transaction()
++{
++    allTransactions().erase(this);
+ }
+ 
+ bool Transaction::isReady() const
+@@ -110,6 +123,13 @@ void Transaction::amend(SurfaceInterface *surface, std::function<void(SurfaceSta
+     }
+ }
+ 
++void Transaction::amendAll(SurfaceInterface *surface, const std::function<void(SurfaceState *)> &mutator)
++{
++    for (Transaction *transaction : allTransactions()) {
++        transaction->amend(surface, mutator);
++    }
++}
++
+ void Transaction::merge(Transaction *other)
+ {
+     for (TransactionEntry &otherEntry : other->m_entries) {
+--- a/src/wayland/transaction.h
++++ b/src/wayland/transaction.h
+@@ -95,6 +95,9 @@ class KWIN_EXPORT Transaction
+ {
+ public:
+     Transaction();
++    ~Transaction();
++    Transaction(const Transaction &) = delete;
++    Transaction &operator=(const Transaction &) = delete;
+ 
+     /**
+      * Returns \c true if this transaction can be applied, i.e. all its dependencies are resolved;
+@@ -119,6 +122,12 @@ public:
+      */
+     void amend(SurfaceInterface *surface, std::function<void(SurfaceState *state)> mutator);
+ 
++    /**
++     * Amends the state of \a surface in every transaction that hasn't been applied yet, also when it has
++     * already been merged into the transaction of a parent surface or of a surface further up.
++     */
++    static void amendAll(SurfaceInterface *surface, const std::function<void(SurfaceState *state)> &mutator);
++
+     /**
+      * Merge the given \a other transaction with this transaction. The other transaction must be
+      * uncommitted.
