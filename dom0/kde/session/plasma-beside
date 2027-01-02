@@ -9,7 +9,7 @@
 set -u -o pipefail ; export LC_ALL=C.UTF-8
 SELF="$(readlink -f "$0")" ; KIT="$(dirname "$SELF")" ; STATE=/var/lib/plasma-beside ; LIB=/usr/local/libexec/plasma-beside
 PACKAGES="kde-settings-qubes qubes-desktop-linux-common-wayland plasma-pa"
-NEED_MB=2560 ; MASK="sddm.service avahi-daemon.service avahi-daemon.socket" ; SETTINGS="powerdevilrc kscreenlockerrc kded6rc kxkbrc baloofilerc kwalletrc"
+NEED_MB=2560 ; MASK="sddm.service avahi-daemon.service avahi-daemon.socket"
 OURS_ETC="/etc/xdg/Xwayland-session.d/50-plasma-beside /etc/xdg/autostart/plasma-beside.desktop /etc/xdg/plasma-workspace/env/50-plasma-beside.sh"
 # an update of one of these could need a restart of dom0 or change how qubes run, so an installation never brings one along
 NEVER='^(xen|kernel|qubes-(core|gui|vmm|libvirt|db|mgmt|release)|libvirt|python3-(qubes|xen)|systemd|glibc|lightdm|xorg-x11-server-Xorg|xorg-x11-drv|mesa|linux-firmware|intel-gpu|lvm2|dracut|grub)'
@@ -163,8 +163,7 @@ K
         if [ "${off:-off}" = off ] ; then printf '[%s][Display]\nTurnOffDisplayWhenIdle=false\nDimDisplayWhenIdle=false\n\n' $p
         else printf '[%s][Display]\nTurnOffDisplayWhenIdle=true\nTurnOffDisplayIdleTimeoutSec=%s\nDimDisplayWhenIdle=false\n\n' $p $((off * 60)) ; fi
         printf '[%s][SuspendAndShutdown]\nAutoSuspendAction=0\nLidAction=0\n\n' $p ; done | user_file powerdevilrc
-    # KDE's own settings for GTK programs would change Xfce's, too; no index of files; no wallet
-    printf '[Module-gtkconfig]\nautoload=false\n' | user_file kded6rc
+    # no index of files; no wallet
     printf '[Basic Settings]\nIndexing-Enabled=false\n' | user_file baloofilerc
     printf '[Wallet]\nEnabled=false\nFirst Use=false\n' | user_file kwalletrc
     systemctl --global mask unity-gtk-module.service        # loads a GTK module into Xfce's programs, too

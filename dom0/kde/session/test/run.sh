@@ -56,7 +56,6 @@ T=60 must "login to Plasma" login plasma kwin_wayland ; ok "the panel" wait_for 
 plasma "$P/plasma-beside check" | tee "$O/check.txt" ; ok "check" grep -q "^All fine" "$O/check.txt"
 ok "the screen has Xfce's size" grep -q "1024x768" "$O/check.txt"
 root 'cat /home/ark/.config/{kxkbrc,kscreenlockerrc,powerdevilrc} /run/qubesd-set ; inside ksmserver env | grep -E "^(QT|GTK|XDG_S|XDG_C|XCURSOR)" ; runuser -u ark -- env XDG_RUNTIME_DIR=/run/user/$(id -u ark) systemctl --user --failed --plain --no-legend' | tee "$O/plasma-settings.txt"
-plasma 'busctl --user call org.kde.kded6 /kded org.kde.kded6 loadedModules' ; root 'cat /home/ark/.config/kded6rc ; ls -la --time-style=full-iso /home/ark/.config/gtk-3.0'
 ok "the login screen offers Xfce first" root 'grep -qx "XSession=xfce\|Session=xfce" /var/lib/AccountsService/users/ark'
 : > /tmp/null ; root ': > /run/qubesd-set' ; vm key shift shift_r ; sleep 3 ; ok "both Shift keys: the qubes get ru" root 'grep -qx "keyboard_layout=ru++" /run/qubesd-set' ; vm key shift shift_r ; sleep 3 ; ok "and us again" root 'tail -1 /run/qubesd-set | grep -qx "keyboard_layout=us++"'
 plasma 'busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock' ; locked() { plasma 'busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive' | grep -q true ; } ; ok "locked" wait_for 15 locked ; sleep 4
@@ -75,9 +74,9 @@ plasma 'busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout' ;
 echo "--- back"
 T=600 xfce "bash -c 'echo y | $P/plasma-beside back'" > "$O/back.log" 2>&1 ; cat "$O/back.log" | tail -60 ; ok "back" grep -q '^Done' "$O/back.log"
 state > "$O/state-back" ; echo "what differs from before (packages, /etc, home):" ; diff "$O/state-before" "$O/state-back" | grep '^[<>]' | grep -v 'cde-desktop-old' | head -60
-contents > "$O/contents-back" ; ok "what Xfce's programs read is as before" diff "$O/contents-before" "$O/contents-back"
 ok "nothing is missing" eval '! diff "$O/state-before" "$O/state-back" | grep "^<"' ; ok "the panel for Xfce is the one from before" root "grep -q 'the one from before' $HOME_IN/.themes/cdetheme/scripts/cdepanel.py"
 xfce 'xfce4-session-logout --logout' ; sleep 8 ; ok "Xfce as before" login "" xfce4-session ; sleep 15 ; shot xfce-back ; ok "with its CDE panel" root 'pgrep -u ark -f scripts/cdepanel.py'
+contents > "$O/contents-back" ; ok "what Xfce's programs read is as before" diff "$O/contents-before" "$O/contents-back"
 ok "no Plasma on the login screen" root '! ls /usr/share/wayland-sessions/plasma.desktop'
 root 'journalctl -q -b -p err --no-pager -o short-precise | tail -60' > "$O/journal-errors.txt" ; root 'cat /var/log/lightdm/lightdm.log' > "$O/lightdm.log"
 vm off ; [ $bad = 0 ] && echo "SESSION PASS" ; exit $bad

@@ -17,7 +17,8 @@ Plasma login fails, and every login after it, because lightdm reads its settings
 - **Lock and screen off**: after as many minutes as in Xfce. No sleep when idle.
 - **Display access** for dom0's services, and display `:0`, which some of them expect.
 - Settings for Qt programs in Xfce (`~/.xprofile`) don't come along, and the CDE panel for Xfce starts in Xfce only.
-- KDE's index of files, its wallet and its GTK settings are off; the last would change Xfce's programs, too.
+- KDE's index of files and its wallet are off. KDE also keeps settings for GTK programs in `~/.config/gtk-3.0` and `gtk-4.0`; Xfce's own settings go
+  before them, and `back` takes them out.
 - It refuses when dnf would remove a package or update one that could need a restart of dom0 (Xen, kernel, Qubes' core).
 
 To have Plasma offered first: `touch ~/.config/plasma-beside-first`.

@@ -3,7 +3,7 @@ name: Plasma beside Xfce
 # data only. The CDE kit isn't kept: Qubes Top, which is in it, has no licence.
 on:
   push:
-    branches: [main, claude/project-thread-cp7z4c]
+    branches: [main]
     paths: ["dom0/kde/session/**", "dom0/kde/desktop/**", "dom0/install-dom0.sh", ".github/workflows/kde-session.yml"]
   pull_request:
     paths: ["dom0/kde/session/**", "dom0/kde/desktop/**", "dom0/install-dom0.sh", ".github/workflows/kde-session.yml"]
