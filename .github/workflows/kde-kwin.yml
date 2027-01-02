@@ -1,0 +1,43 @@
+name: Corrected KWin
+on:
+  push:
+    branches: [main, claude/project-thread-1rxord]
+    paths: ["dom0/kde/kwin/**", "!**.md", "!dom0/kde/kwin/SHA256SUMS", ".github/workflows/kde-kwin.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - run: mkdir out && docker run --rm -v "$PWD/dom0/kde/kwin:/k:ro" -v "$PWD/out:/out" fedora:41 bash /k/build.sh /out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: kwin, path: out, retention-days: 90}
+  label-frame:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: {name: kwin, path: kwin}
+      - name: a Fedora 41 with the corrected KWin, GTK and Qt
+        run: |
+          mkdir -m 777 out kit
+          docker run -d --name f41 -v "$PWD/dom0/kde/label-frame:/k:ro" -v "$PWD/dom0/kde/kwin:/kw:ro" -v "$PWD/kwin:/kwin:ro" -v "$PWD/out:/out" -v "$PWD/kit:/kit" fedora:41 sleep infinity
+          docker exec f41 dnf -y -q install --setopt=install_weak_deps=False kwin plasma-breeze xorg-x11-server-Xvfb xorg-x11-server-Xwayland ImageMagick dbus-daemon systemd procps-ng \
+            python3-gobject gtk3 gtk4 python3-pyqt6 qt6-qtwayland libglvnd-gles dejavu-sans-fonts mesa-dri-drivers wayland-devel wayland-protocols-devel plasma-wayland-protocols-devel findutils gawk xdotool > /dev/null
+          docker exec f41 bash /kw/kwin.sh install /kwin
+          docker exec f41 sh -c 'rpm -q kwin | grep vgpu3 && { setcap -r /usr/bin/kwin_wayland ; useradd dom0 ; bash /k/build.sh /kit ; }'
+      - run: docker exec -u dom0 -e LC_ALL=C.UTF-8 -e HOME=/home/dom0 f41 timeout 170 bash /k/test/run.sh /kit /out
+      - run: docker exec -u dom0 -e LC_ALL=C.UTF-8 -e HOME=/home/dom0 f41 timeout 170 bash /k/test/copy.sh /kit /out
+      - name: Fedora's own KWin again
+        run: docker exec f41 sh -c 'bash /kw/kwin.sh back && rpm -q kwin | grep -v vgpu'
+      - if: failure()
+        run: tail -n 40 out/*.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: label-frames-corrected-kwin, path: out, retention-days: 14}
