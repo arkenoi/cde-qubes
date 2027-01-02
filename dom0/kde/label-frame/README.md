@@ -34,7 +34,7 @@ LABEL is the file's name; menus and the icon take its colour too.
 - **Limits**: a window is at most 16384 x 6144 pixels, a qube has at most 64 connections and a fixed share of memory, objects and pixels.
 - If KWin offers no such frames, or something can't be understood, the connection is closed: no window rather than one without its label.
 
-It is code in dom0 that reads what comes from the program showing the qube's windows: about 1300 lines of Python without other modules, as the user, like that program
+It is code in dom0 that reads what comes from the program showing the qube's windows: about 1400 lines of Python without other modules, as the user, like that program
 itself, each connection in a process of its own. It protects against what comes from the qube. It can't protect against that other program in dom0 once somebody has
 taken it over, because that runs as the same user. And it relies on dom0 having started it for the right qube. The label is read at the start, so a changed label needs
 a restart of the qube. When it ends, the windows that went through it end too.

@@ -51,10 +51,10 @@ CLIPBOARD = 'wl_data_device_manager', 'zwp_primary_selection_device_manager_v1' 
 NEED = (XDG, PALETTE, COMPOSITOR, SUB, PIXEL, PORTER, OUTPUTS)      # of KWin, for our own use
 PASS = set("""wl_compositor wl_subcompositor wl_shm wl_seat wl_output wl_data_device_manager zwp_primary_selection_device_manager_v1 wl_fixes xdg_wm_base zxdg_output_manager_v1
     zwp_linux_dmabuf_v1 wp_linux_drm_syncobj_manager_v1 wp_viewporter wp_single_pixel_buffer_manager_v1
-    wp_fractional_scale_manager_v1 wp_presentation wp_fifo_manager_v1 wp_commit_timing_manager_v1 wp_tearing_control_manager_v1 wp_content_type_manager_v1
-    wp_color_manager_v1 wp_color_representation_manager_v1 wp_alpha_modifier_v1 wp_cursor_shape_manager_v1
+    wp_fractional_scale_manager_v1 wp_presentation wp_tearing_control_manager_v1 wp_content_type_manager_v1
+    wp_color_manager_v1 wp_color_representation_manager_v1 wp_cursor_shape_manager_v1
     zwp_pointer_gestures_v1 zwp_text_input_manager_v3 xdg_wm_dialog_v1""".split())
-WITH_COMMIT = {'wp_linux_drm_syncobj_surface_v1', 'wp_fifo_v1', 'wp_commit_timer_v1'}     # what they say counts for the next commit
+WITH_COMMIT = {'wp_linux_drm_syncobj_surface_v1'}     # what they say counts for the next commit
 LINE = 2                # pixels, as BORDER_WIDTH of Qubes' GUI daemon
 LARGEST = 16384, 6144   # as MAX_WINDOW_WIDTH and MAX_WINDOW_HEIGHT there
 POINTER = 32
@@ -199,6 +199,8 @@ class Surface:
         self.port, self.unset = None, False     # its wp_viewport; whether that went since the last commit
         self.real, self.off, self.plain = False, False, 0            # had a picture, not only plain colour; we have taken its plain colour away
         self.parent, self.parts, self.free = None, [], False            # free: a part that is shown without waiting for its parent
+        self.waits = set()          # a part: the surfaces whose commits KWin keeps with it until its parent's next commit
+        self.late = False           # a window: parts of it were to be shown while it wasn't shown itself
         self.at = self.next_at = (0, 0)
         self.ever = None            # the largest that it ever had: what it was before may still be on its way to the screen when its place changes
         self.when, self.most, self.ats = 0, None, (0, 0, 0, 0)          # of its last commit; the largest that it may have on the screen, and where
@@ -253,6 +255,7 @@ class Session:
         self.room, self.seat, self.pixels = room, seat, 0       # how much each connection of this qube uses
         self.borderless, self.drew = borderless(), False
         self.stopped, self.wait, self.back = False, None, b''        # a pop-up whose place we have asked for, until when, and what follows; what the program is to hear
+        self.again = False                      # the program's message has to wait, and is to be looked at again then
         self.probe = None                       # our buffer that KWin is to give back, and what follows
         self.hello()
 
@@ -353,7 +356,7 @@ class Session:
 
     def extent(self, f):
         """what a surface and its parts may cover, counted from its corner"""
-        if f.most is None or f.off:
+        if f.most is None:
             return None
         b = (0, 0) + tuple(f.most)
         for c in f.parts:
@@ -370,26 +373,86 @@ class Session:
             yield c, depth, size and (a[0], a[1], a[2] + size[0], a[3] + size[1])
             yield from self.below(c, a, depth + 1)
 
-    def conceal(self, root):
+    # What a part commits waits with the part that it lies in, and goes up with that one's commits until the window's. We know what waits where, and commit the window in
+    # time, so that each surface comes into a commit of the window once.
+    def above(self, f):
+        """the parts that a part lies in, the next one first"""
+        out = []
+        while f.parent and f.parent.parent:
+            f = f.parent
+            out.append(f)
+        return out
+
+    def twice(self, parts):
+        """whether a surface would come in twice, if these were committed one after the other"""
+        new = {}
+        for p in parts:
+            waits = set(new.get(p, p.waits))
+            for c in p.parts:
+                more = new.get(c, c.waits)
+                if waits & more:
+                    return True
+                waits |= more
+                new[c] = set()
+            new[p] = waits | {p}
+        return False
+
+    def flush(self, f):
+        """Commits what a part lies in until nothing waits with it any more, nor further up; each time the window's frame is right."""
+        out = b''
+        for p in [*reversed(self.above(f)), f]:
+            if p.waits and p.parent and not self.wait:
+                out += b''.join(self.push(q) for q in self.above(p))
+                root, _ = self.top_of(p)
+                out += self.show(root, self.push(root, False), False) if root.size else self.push(root)
+        return out
+
+    def settled(self, *parts):
+        """Commits what waits of these surfaces further up, before one of their parts goes or moves."""
+        return b''.join(self.flush(f) for f in list(self.s.values()) if any(p is not f and p in f.waits for p in parts))
+
+    def drain(self, f):
+        """the same for all parts of a surface that isn't shown"""
+        return b''.join(self.flush(c) + self.drain(c) for c in f.parts)
+
+    def lift(self, root):
+        """what parts committed while their window wasn't shown, as it is about to be"""
+        out, root.late = b'', False
+        for p in sorted((p for p, _, _ in self.below(root)), key=lambda p: -len(self.above(p))):
+            if any(c.waits and self.top_of(c)[1] for c in p.parts):
+                out += (self.flush(p) if self.twice([p]) else b'') + self.push(p)
+        return out
+
+    def plain(self, root):
         """The preview's host puts plain colour under the place of every menu, as a part of the window that the menu belongs to. The frame needn't go around that: a part
-        that never had anything but plain colour, and that reaches out of everything else, has no picture from the commit on that would show it there."""
-        rest, plain, out, up = (0, 0) + tuple(root.most or (0, 0)), [], b'', {}
-        for c, depth, b in self.below(root):
+        that never had anything but plain colour, and that reaches out of everything else, has no picture from the commit on that would show it there.
+        Gives what all the rest covers, and such parts for which that changes."""
+        rest, plain = (0, 0) + tuple(root.most or (0, 0)), []
+        for c, _, b in self.below(root):
             if b and (c.real or any(d.real for d, _, _ in self.below(c))):
                 rest = union(rest, b)
             if b and not c.real:
-                plain.append((c, depth, b))
-        for c, depth, b in plain:
-            off = union(rest, b) != rest
-            if off != c.off and (off or self.buffer.get(c.plain) is c.now.buffer):      # or it's gone meanwhile
-                c.off, n = off, c.number + OWN
-                out += (message(n, op('wl_surface', 'attach'), struct.pack('=Iii', 0 if off else c.plain + OWN if c.plain < SERVER else self.there[c.plain], 0, 0))
-                        + message(n, op('wl_surface', 'damage'), struct.pack('=iiii', 0, 0, *LARGEST)) + self.push(c))
-                c.most = None if off else c.size
-                while c.parent is not root:
-                    c, depth = c.parent, depth - 1
-                    up[c.number] = depth, c
-        return out + b''.join(self.push(p) for _, p in sorted(up.values(), key=lambda v: -v[0]))
+                plain.append((c, b))
+        out = [(c, union(rest, b) != rest) for c, b in plain]
+        return rest, [(c, off) for c, off in out if off != c.off and (off or self.buffer.get(c.plain) is c.now.buffer)]         # or it's gone meanwhile
+
+    def conceal(self, c, off):
+        """takes a part's plain colour away, or gives it back"""
+        c.off, n = off, c.number + OWN
+        return (message(n, op('wl_surface', 'attach'), struct.pack('=Iii', 0 if off else c.plain + OWN if c.plain < SERVER else self.there[c.plain], 0, 0))
+                + message(n, op('wl_surface', 'damage'), struct.pack('=iiii', 0, 0, *LARGEST)) + self.push(c))
+
+    def early(self, f):
+        """The same at once, for a part that is committed: it's known already that it will reach out, and nobody has seen it there. Otherwise its window would have to be
+        committed twice."""
+        if f.real or f.off or not f.size or any(c.real for c, _, _ in self.below(f)):
+            return False
+        x = y = 0
+        root = f
+        while root.parent:
+            x, y, root = x + root.next_at[0], y + root.next_at[1], root.parent
+        rest, _ = self.plain(root)
+        return root.size is None or union(rest, (x, y, x + f.size[0], y + f.size[1])) != rest
 
     def mark(self, f, box, line):
         """Ours around a window or pop-up: black below everything, and four strips of the label's colour above everything. They show with its next commit."""
@@ -444,7 +507,17 @@ class Session:
 
     def commit(self, f):
         """the program's own commit"""
-        out = self.ready(f)
+        first = b''
+        if f.parent:
+            root, free = self.top_of(f)
+            if self.twice([f] + (self.above(f) if free and root.size else [])):
+                first = self.flush(f)
+        elif f.late and f.next.buffer is not None:
+            first = self.lift(f)
+        if self.wait:
+            self.again = True
+            return first
+        out = first + self.ready(f)
         f.now = copy.copy(f.next)
         f.size = f.now.size()
         f.ever = larger(f.ever, f.size)
@@ -458,11 +531,18 @@ class Session:
             f.most, f.geometry = f.size, f.next_geometry
             return self.show(f, out)
         out += self.done(f)
-        if f.size:
+        if self.early(f):
+            out += self.conceal(f, True)
+        elif f.size and not f.off:
             f.most = larger(f.most, f.size)
         return out + self.pull(f)
 
     def done(self, f):
+        for c in f.parts:
+            f.waits |= c.waits
+            c.waits = set()
+        f.waits = f.waits | {f} if f.parent else set()
+        only(len(f.waits) < 20000, 'too much waits for a window that is never committed')
         return message(f.number + OWN, op('wl_surface', 'commit'))
 
     def without(self, f, out):
@@ -502,8 +582,9 @@ class Session:
     def until(self, f, last, then):
         """What "last" commits for a surface without a parent has to be in effect at KWin before "then" goes there; the program waits. KWin gives a buffer back once
         another one has taken its place, and applies the commits of a surface in their order: so a part of ours, of one clear pixel, gets a buffer and loses it."""
+        out = self.drain(f)
         s, sub, b = self.take(3)
-        out = (message(self.managers[PIXEL], op(PIXEL, 'create_u32_rgba_buffer'), struct.pack('=IIIII', b, 0, 0, 0, 0))
+        out += (message(self.managers[PIXEL], op(PIXEL, 'create_u32_rgba_buffer'), struct.pack('=IIIII', b, 0, 0, 0, 0))
                + message(self.managers[COMPOSITOR], op(COMPOSITOR, 'create_surface'), U.pack(s))
                + message(s, op('wl_surface', 'set_input_region'), U.pack(self.nowhere))
                + message(self.managers[SUB], op(SUB, 'get_subsurface'), struct.pack('=III', sub, s, f.number + OWN))
@@ -517,16 +598,19 @@ class Session:
         """a surface becomes a window or a pop-up again: nothing of what it was before may still come"""
         return self.until(f, lambda: self.push(f), lambda: same) if self.had(f) else same
 
-    def pull(self, f, now=False):
+    def pull(self, f):
         """For KWin a part always waits for its parent. Where the program has it otherwise, we commit what it belongs to, and with that the frame is right."""
         root, free = self.top_of(f)
-        if not (free or now) or root.role not in ('window', 'popup') or f is root:
+        if not free or f is root:
             return b''
-        out, p = b'', f.parent
-        while p is not root:
-            out += self.push(p)
-            p = p.parent
-        return out + self.show(root, self.push(root, False)) if root.size else out
+        if root.role not in ('window', 'popup') or not root.size:
+            root.late = True
+            return b''
+        out = self.flush(f.parent) if self.twice(self.above(f)) else b''
+        if self.wait:
+            self.again = True
+            return out
+        return out + b''.join(self.push(p) for p in self.above(f)) + self.show(root, self.push(root, False))
 
     def push(self, f, done=True):
         """A commit of ours. What the program has asked for and not committed isn't in it: KWin doesn't know it yet."""
@@ -536,18 +620,26 @@ class Session:
             f.ever = larger(f.ever, f.size)
             if f.role != 'part':
                 f.most = f.size
-            elif f.size:
+            elif f.size and not f.off:
                 f.most = larger(f.most, f.size)
         self.tick += 1
         f.when = self.tick
         return self.done(f) if done else b''
 
-    def show(self, f, out):
+    def show(self, f, out, hide=True):
         """A window or pop-up with all its parts is about to be committed, with "out": and with its frame, its line and the black behind it."""
         if f.role not in ('window', 'popup'):
             return out + self.done(f)
         self.settle(f)
-        out = self.conceal(f) + out
+        change = self.plain(f)[1] if hide else ()
+        if change:
+            up = {p: len(self.above(p)) for c, _ in change for p in self.above(c)}
+            up = sorted(up, key=lambda p: -up[p])
+            if self.twice([c for c, _ in change] + up):         # first as it is, with a frame around all of it
+                out = self.show(f, out, False)
+                out += b''.join(self.flush(p) for p in up + [c for c, _ in change])
+                return out if self.wait or f.refused else out + self.show(f, self.push(f, False))
+            out = b''.join(self.conceal(c, off) for c, off in change) + b''.join(self.push(p) for p in up) + out
         self.tick += 1
         f.when = self.tick                  # after all of that
         self.settle(f)
@@ -684,22 +776,30 @@ class Session:
                 root, depth = root.parent, depth + 1
             only(root is None and len(p.parts) < 1000, 'parts in a circle, or too many')
             self.of[made[0]] = c
+            before = self.settled(c, *(d for d, _, _ in self.below(c))) if c.was_part else b''
+            only(not self.wait, 'a pop-up that grows at the wrong time')
             c.role, c.parent, c.place, c.free = 'part', p, made[0], False
             c.at = c.next_at = (0, 0)
             p.parts.append(c)
             c.ats = 0, 0, 0, 0
-            part = lambda: same + b''.join(message(sub, op('wl_subsurface', 'place_above'), U.pack(c.number + OWN)) for _, sub, _ in p.marks[1:])      # ours stay on top
+            # its place is always said
+            part = lambda: same + message(made[0] + OWN, op('wl_subsurface', 'set_position'), bytes(8)) + b''.join(message(sub, op('wl_subsurface', 'place_above'), U.pack(c.number + OWN)) for _, sub, _ in p.marks[1:])      # ours stay on top
             if not c.was_part and not self.had(c):
                 c.was_part = True
                 return part()
             c.was_part = True                   # KWin shows it at once, with whatever it has by then: so that has to be nothing
-            return self.until(c, lambda: self.anew(c), part)
+            return before + self.until(c, lambda: self.anew(c), part)
         elif kind == 'wl_subsurface':
             c = self.of[obj]
             if c.dead or c.place != obj:
                 return same if name == 'destroy' else b''
             if name == 'destroy':
-                c.parent, c.place = c.parent and c.parent.parts.remove(c), None
+                before = self.settled(c.parent) if c.parent else b''
+                self.again = bool(self.wait)
+                if self.again:
+                    return before
+                c.parent, c.place, c.waits = c.parent and c.parent.parts.remove(c), None, set()
+                return before + same
             elif name == 'set_position':
                 c.next_at = ints(0, 2)
                 only(all(abs(v) <= LARGEST[0] for v in c.next_at), 'too far away')
@@ -782,11 +882,15 @@ class Session:
         elif name == 'set_buffer_transform':
             f.next.turned = struct.unpack('=i', body)[0]
         elif name == 'destroy':
-            out = self.unmark(f)
+            out = self.settled(f.parent) if f.parent else b''
+            self.again = bool(self.wait)
+            if self.again:
+                return out
+            out += self.unmark(f)
             if f.parent:
                 f.parent.parts.remove(f)
             for c in f.parts:
-                c.parent = None
+                c.parent, c.waits = None, set()
             f.dead, f.parent, f.parts = True, None, []
             del self.s[f.number]
             return out + same
@@ -865,7 +969,7 @@ class Session:
         self.wait = None
         w, h = f.box[0][2:]
         if answered and w <= f.given[0] and h <= f.given[1]:
-            return before + out + self.done(f)
+            return before + out + self.done(f) + (self.show(f, self.push(f, False)) if self.plain(f)[1] else b'')
         self.free += [i for three in f.marks[len(marks):] for i in three]       # KWin has never heard of them
         f.marks = marks
         return self.refuse(f, out)
@@ -1005,6 +1109,8 @@ class Session:
                 self.gone(obj)
             if self.wait:
                 todo.close()                    # the rest when KWin has answered
+                if self.again:
+                    self.again, self.up.data = False, message(obj, code, body) + self.up.data
                 break
         self.stopped = bool(self.wait)
         if self.room:
