@@ -29,7 +29,7 @@ cat > $M/etc/systemd/system/test-state.service <<'U'
 # how the machine can be reached, on its console
 [Service]
 Type=oneshot
-ExecStart=/bin/bash -c 'sleep 15 ; ip -br a ; ss -ltn ; systemctl status -n 15 --no-pager sshd systemd-networkd'
+ExecStart=/bin/bash -c 'sleep 15 ; modprobe -v virtio_net ; ip -br a ; lspci -k ; ss -ltn ; systemctl status -n 15 --no-pager sshd systemd-networkd'
 StandardOutput=journal+console
 [Install]
 WantedBy=multi-user.target
@@ -52,6 +52,7 @@ printf '[Match]\nName=e*\n[Network]\nDHCP=yes\n' > $M/etc/systemd/network/test.n
 echo '/dev/vda / ext4 defaults 0 0' > $M/etc/fstab ; sed -i 's/^SELINUX=.*/SELINUX=disabled/' $M/etc/selinux/config 2>/dev/null || true
 for s in qubesd qubes-core qubes-db-dom0 xenstored xenconsoled xen-init-dom0 libvirtd virtxend virtqemud qubes-qmemman ; do chroot $M systemctl mask $s 2>/dev/null || true ; done
 ssh-keygen -q -t ed25519 -N '' -f "$O/key" ; install -d -m 700 $M/root/.ssh ; install -m 600 "$O/key.pub" $M/root/.ssh/authorized_keys
-V=$(ls $M/lib/modules | head -1) ; chroot $M dracut -q --no-hostonly --force --add-drivers "virtio_blk virtio_pci ext4" /boot/initrd-test "$V"
+V=$(ls $M/lib/modules | head -1) ; echo virtio_net > $M/etc/modules-load.d/test.conf ; ls $M/lib/modules ; find $M/lib/modules -name 'virtio_net*' ; grep -rn 'virtio\|^install' $M/etc/modprobe.d $M/usr/lib/modprobe.d || true
+ chroot $M dracut -q --no-hostonly --force --add-drivers "virtio_blk virtio_pci ext4" --force-drivers virtio_net /boot/initrd-test "$V"
 cp $M/lib/modules/$V/vmlinuz "$O/vmlinuz" ; cp $M/boot/initrd-test "$O/initrd" ; rm $M/boot/initrd-test
 umount $M/proc $M/dev $M/sys ; umount $M ; chmod 644 "$O"/* ; chmod 644 "$O/key" ; ls -la "$O"
