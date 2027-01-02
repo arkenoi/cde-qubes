@@ -24,9 +24,11 @@ jobs:
       - uses: actions/cache/restore@v4
         id: disk
         with: {path: "${{ runner.temp }}/vm", key: "disk-${{ hashFiles('dom0/kde/session/test/image.sh', 'dom0/kde/session/test/qubes*') }}"}
+      - uses: actions/cache@v4
+        with: {path: "${{ runner.temp }}/kits", key: "kits-${{ hashFiles('dom0/kde/**', '!dom0/kde/session/**', 'src/**', '.git/modules/dom0/*/HEAD') }}"}
       - name: the CDE kit and the machine's disk
         run: |
-          dom0/kde/build.sh "$RUNNER_TEMP/kits" > "$RUNNER_TEMP/out/build.log" 2>&1 & b=$!
+          { [ -x "$RUNNER_TEMP/kits/cde-desktop/cde-desktop" ] || dom0/kde/build.sh "$RUNNER_TEMP/kits" ; } > "$RUNNER_TEMP/out/build.log" 2>&1 & b=$!
           [ -s "$RUNNER_TEMP/vm/initrd" ] || docker run --rm --privileged -v "$PWD/dom0/kde/session/test:/t:ro" -v "$RUNNER_TEMP/vm:/o" fedora:41 bash /t/image.sh /o
           ./build.sh > "$RUNNER_TEMP/out/build-xfce.log" 2>&1 || { tail -20 "$RUNNER_TEMP/out/build-xfce.log" ; exit 1 ; }
           wait $b || { tail -40 "$RUNNER_TEMP/out/build.log" ; exit 1 ; } ; sudo chown -R "$(id -u)" "$RUNNER_TEMP/vm"
