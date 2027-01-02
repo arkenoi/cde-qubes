@@ -2,9 +2,11 @@
 # run.sh VM-DIR CDE-QUBES CDE-KIT OUT: the whole way in a virtual machine: Xfce with the CDE panel, install, Plasma by a real login, CDE in Plasma, Xfce again, back.
 set -u ; HERE="$(cd "$(dirname "$0")" && pwd)" ; D=$1 Q=$2 KIT=$3 O=$4 ; mkdir -p "$O" ; export HOME_IN=/home/ark ; P=/home/ark/plasma
 cp "$D/key" /tmp/vmkey ; chmod 600 /tmp/vmkey ; S=(-q -i /tmp/vmkey -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5)
-root() { ssh "${S[@]}" -p 2222 root@127.0.0.1 "$@" ; }
+root() { timeout ${T:-120} ssh "${S[@]}" -p 2222 root@127.0.0.1 "$@" ; }
 vm() { python3 "$HERE/vm.py" "$@" ; }
 bad=0 ; ok() { local what=$1 ; shift ; if "$@" ; then echo "ok  $what" ; else echo "BAD $what" ; bad=1 ; fi ; }
+# without this one the rest says nothing
+must() { local was=$bad ; bad=0 ; ok "$@" ; [ $bad = 0 ] && { bad=$was ; return ; } ; { shot stopped ; root 'journalctl -q -b -p err --no-pager -o short-precise | tail -60' > "$O/journal-errors.txt" ; echo "STOPPED there" ; exit 1 ; } ; }
 wait_for() { local end=$((SECONDS + $1)) ; while [ $SECONDS -lt $end ] ; do "${@:2}" >/dev/null 2>&1 && return 0 ; sleep 1 ; done ; echo "  waited $1 s for: ${*:2}" ; return 1 ; }
 # a command as the user, with the environment of the session that runs now
 cat > /tmp/inside <<'I'
@@ -30,21 +32,21 @@ tar -C "$Q" --exclude=.git -cf - . | root 'mkdir -p /opt/q && tar -C /opt/q -xf 
 tar -C "$Q/dom0/kde/session" -cf - plasma-beside files | root "mkdir -p $P && tar -C $P -xf - && chown -R ark $P" ; tar -C "$KIT" -cf - . | root 'mkdir -p /home/ark/cde && tar -C /home/ark/cde -xf - && chown -R ark /home/ark/cde && chmod +x /home/ark/cde/cde-desktop'
 
 echo "--- Xfce, with the CDE panel as on a machine that has had it for long"
-ok "login to Xfce" login "" xfce4-session ; sleep 8
+must "login to Xfce" login "" xfce4-session ; sleep 8
 xfce 'setxkbmap -layout us,ru -option grp:shifts_toggle' ; xfce 'xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-on-ac-off -n -t int -s 7' ; xfce 'xfconf-query -c xfce4-screensaver -p /saver/idle-activation/delay -n -t int -s 9'
 xfce 'xrandr --output Virtual-1 --mode 1024x768 || xrandr' ; sleep 2
-OLD=${OLD_CDE:-} ; xfce "bash /opt/q/dom0/install-dom0.sh -y" > "$O/install-dom0.log" 2>&1 ; ok "CDE for Xfce" grep -q '^Done' "$O/install-dom0.log"
+OLD=${OLD_CDE:-} ; xfce "bash /opt/q/dom0/install-dom0.sh -y" > "$O/install-dom0.log" 2>&1 ; grep -q '^Done' "$O/install-dom0.log" || tail -20 "$O/install-dom0.log" ; must "CDE for Xfce" grep -q '^Done' "$O/install-dom0.log"
 root "sed -i '/^OnlyShowIn=/d' $HOME_IN/.config/autostart/cdepanel-qubes.desktop ; echo '# the one from before' >> $HOME_IN/.themes/cdetheme/scripts/cdepanel.py ; sed -i 's/^nworkspaces:.*/nworkspaces: 8/' $HOME_IN/.config/CdePanel/config"
 xfce 'xfce4-session-logout --logout' ; ok "login with it" login "" xfce4-session ; sleep 15 ; ok "the CDE panel runs in Xfce" root 'pgrep -u ark -f scripts/cdepanel.py' ; shot xfce-before
 state > "$O/state-before"
 
 echo "--- look" ; xfce "$P/plasma-beside look" | tee "$O/look.txt" ; state > "$O/state-look" ; ok "look changes nothing" diff "$O/state-before" "$O/state-look"
 ok "it sees the screen, the layouts and CDE" eval '[ "$(grep -cE "1024x768 at|\"us,ru\"|CDE panel and theme: installed" "$O/look.txt")" = 3 ]'
-echo "--- install" ; ok "install" xfce "bash -c 'echo y | $P/plasma-beside install'" > "$O/install.log" 2>&1 ; tail -30 "$O/install.log" ; grep -q '^Done' "$O/install.log" || { bad=1 ; tail -60 "$O/install.log" ; }
+echo "--- install" ; T=900 ok "install" xfce "bash -c 'echo y | $P/plasma-beside install'" > "$O/install.log" 2>&1 ; grep -q '^Done' "$O/install.log" || tail -60 "$O/install.log" ; must "it says so" grep -q '^Done' "$O/install.log"
 ok "Xfce goes on meanwhile" root 'pgrep -u ark -x xfwm4' ; xfce 'notify-send hello' ; ok "notifications are Xfce's" root 'pgrep -u ark -x xfce4-notifyd && ! pgrep -u ark plasma'
 L=$(root 'pgrep -x lightdm') ; xfce 'xfce4-session-logout --logout' ; ok "after the logout the login manager starts anew" wait_for 40 root "pgrep -x lightdm && [ \"\$(pgrep -x lightdm | head -1)\" != '$(head -1 <<< "$L")' ]"
 echo "--- Plasma"
-ok "login to Plasma" login plasma kwin_wayland ; ok "the panel" wait_for 60 root 'pgrep -u ark -x plasmashell' ; sleep 25 ; shot plasma
+T=60 must "login to Plasma" login plasma kwin_wayland ; ok "the panel" wait_for 60 root 'pgrep -u ark -x plasmashell' ; sleep 25 ; shot plasma
 plasma "$P/plasma-beside check" | tee "$O/check.txt" ; ok "check" grep -q "^All fine" "$O/check.txt"
 ok "the screen has Xfce's size" grep -q "1024x768" "$O/check.txt"
 root 'cat /home/ark/.config/{kxkbrc,kscreenlockerrc,powerdevilrc} /run/qubesd-set ; inside ksmserver env | grep -E "^(QT|GTK|XDG_S|XDG_C|XCURSOR)" ; runuser -u ark -- env XDG_RUNTIME_DIR=/run/user/$(id -u ark) systemctl --user --failed --plain --no-legend' | tee "$O/plasma-settings.txt"
@@ -64,7 +66,7 @@ xfce 'xfconf-query -c xsettings -lv' > "$O/xsettings-after" ; root 'cat /home/ar
 xfce 'xfce4-session-logout --logout' ; ok "Plasma again" login plasma kwin_wayland ; ok "with CDE" wait_for 60 eval 'IN=kwin_wayland plasma true ; root "pgrep -u ark -f scripts/cdepanel.py"' ; sleep 10 ; shot plasma-cde-login
 plasma 'busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout' ; ok "and Xfce" login "" xfce4-session ; sleep 10
 echo "--- back"
-xfce "bash -c 'echo y | $P/plasma-beside back'" > "$O/back.log" 2>&1 ; cat "$O/back.log" | tail -60 ; ok "back" grep -q '^Done' "$O/back.log"
+T=600 xfce "bash -c 'echo y | $P/plasma-beside back'" > "$O/back.log" 2>&1 ; cat "$O/back.log" | tail -60 ; ok "back" grep -q '^Done' "$O/back.log"
 state > "$O/state-back" ; echo "what differs from before (packages, /etc, home):" ; diff "$O/state-before" "$O/state-back" | grep '^[<>]' | grep -v 'cde-desktop-old' | head -60
 ok "nothing is missing" eval '! diff "$O/state-before" "$O/state-back" | grep "^<"' ; ok "the panel for Xfce is the one from before" root "grep -q 'the one from before' $HOME_IN/.themes/cdetheme/scripts/cdepanel.py"
 xfce 'xfce4-session-logout --logout' ; sleep 8 ; ok "Xfce as before" login "" xfce4-session ; sleep 15 ; shot xfce-back ; ok "with its CDE panel" root 'pgrep -u ark -f scripts/cdepanel.py'

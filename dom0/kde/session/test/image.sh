@@ -12,7 +12,7 @@ gpgcheck=0
 R
 truncate -s 14G "$O/disk.img" ; mkfs.ext4 -q "$O/disk.img" ; mount -o loop "$O/disk.img" $M
 D=(dnf -y --installroot=$M --releasever=41 --use-host-config --setopt=install_weak_deps=0 --setopt=keepcache=0)
-"${D[@]}" install systemd systemd-udev systemd-networkd systemd-pam kernel-core kernel-modules dracut passwd sudo openssh-server procps-ng iproute findutils diffutils createrepo_c dnf glibc-langpack-en \
+"${D[@]}" install systemd systemd-udev systemd-networkd systemd-pam kernel-core kernel-modules dracut passwd sudo openssh-server procps-ng iproute findutils diffutils tar gzip which less hostname psmisc createrepo_c dnf glibc-langpack-en \
     lightdm lightdm-gtk xfce4-session xfwm4 xfce4-panel xfdesktop xfce4-settings xfce4-terminal xfce4-power-manager xfce4-screensaver xfce4-notifyd xfconf Thunar \
     xorg-x11-server-Xorg xorg-x11-drv-libinput xorg-x11-xinit dbus-x11 setxkbmap xrandr xhost xprop xdotool mesa-dri-drivers mesa-libgbm libnotify pipewire wireplumber polkit accountsservice \
     python3-gobject gtk3 python3-qt5 python3-pillow python3-pyxdg python3-xlib python3-pyyaml ImageMagick dejavu-sans-fonts google-noto-sans-fonts zenity \
