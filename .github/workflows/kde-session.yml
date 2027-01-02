@@ -30,6 +30,10 @@ jobs:
       - name: errors
         if: always()
         run: tail -n 40 "$RUNNER_TEMP/out/journal-errors.txt" || tail -n 60 /tmp/vm.console
+      - name: one file for dom0
+        run: dom0/kde/session/pack.sh "$RUNNER_TEMP/kits/cde-desktop" "$RUNNER_TEMP/plasma-kit.tar"
+      - uses: actions/upload-artifact@v4
+        with: {name: plasma-kit, path: "${{ runner.temp }}/plasma-kit.tar", retention-days: 90}
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: session, path: "${{ runner.temp }}/out", retention-days: 14}
