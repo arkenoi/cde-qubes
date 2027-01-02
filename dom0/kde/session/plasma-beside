@@ -232,6 +232,12 @@ root_back() {
     mkdir -p "$STATE/home-after"
     home_files | comm -13 "$STATE/home-files-before" - | grep -iE '/(k[a-z0-9_.-]*rc|k(win|ded|screen|activity|cache|glob|conf|syco|sm|xkb|wallet|io|rash|runner)[^/]*(/.*)?|.*(plasma|kde|kwin|powerdevil|baloo|breeze|krunner|ksycoca|qtproject).*|gtk-[34]\.0/(colors\.css|settings\.ini)|gtkrc(-2\.0)?|(xsettingsd|libaccounts-glib|klipper)/.*|glib-2\.0/settings/keyfile|powermanagementprofilesrc|trolltech\.conf)$' |
         while read -r f ; do mkdir -p "$STATE/home-after/$(dirname "$f")" ; mv "$HOME_DIR/$f" "$STATE/home-after/$f" ; done
+    # KDE adds a line to the user's styles for GTK, which Xfce's programs read, too
+    for f in .config/gtk-3.0/gtk.css .config/gtk-4.0/gtk.css ; do
+        x="$(tar -xzOf "$STATE/home.tgz" "$f" 2>/dev/null)" ; [ -e "$HOME_DIR/$f" ] && ! grep -q "^@import 'colors.css';" <<< "$x" || continue
+        sed -i "/^@import 'colors.css';$/d" "$HOME_DIR/$f"
+        [ -s "$HOME_DIR/$f" ] || grep -qxF "$f" "$STATE/home-files-before" || { rm -f "$HOME_DIR/$f" ; continue ; }
+        [ "$x" != "$(cat "$HOME_DIR/$f")" ] || tar -C "$HOME_DIR" -xzpf "$STATE/home.tgz" "$f" ; done
     if [ -e "$STATE/account" ] && [ "$(xsession)" != "$(sed -n 's/^\(XSession\|Session\)=//p' "$STATE/account" | head -1)" ] ; then
         systemctl stop accounts-daemon ; cp -p "$STATE/account" "/var/lib/AccountsService/users/$WHO" ; systemctl start accounts-daemon ; fi
     wait_for_logout

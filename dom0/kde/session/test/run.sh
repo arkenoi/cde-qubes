@@ -56,6 +56,7 @@ T=60 must "login to Plasma" login plasma kwin_wayland ; ok "the panel" wait_for 
 plasma "$P/plasma-beside check" | tee "$O/check.txt" ; ok "check" grep -q "^All fine" "$O/check.txt"
 ok "the screen has Xfce's size" grep -q "1024x768" "$O/check.txt"
 root 'cat /home/ark/.config/{kxkbrc,kscreenlockerrc,powerdevilrc} /run/qubesd-set ; inside ksmserver env | grep -E "^(QT|GTK|XDG_S|XDG_C|XCURSOR)" ; runuser -u ark -- env XDG_RUNTIME_DIR=/run/user/$(id -u ark) systemctl --user --failed --plain --no-legend' | tee "$O/plasma-settings.txt"
+plasma 'busctl --user call org.kde.kded6 /kded org.kde.kded6 loadedModules' ; root 'cat /home/ark/.config/kded6rc ; ls -la --time-style=full-iso /home/ark/.config/gtk-3.0'
 ok "the login screen offers Xfce first" root 'grep -qx "XSession=xfce\|Session=xfce" /var/lib/AccountsService/users/ark'
 : > /tmp/null ; root ': > /run/qubesd-set' ; vm key shift shift_r ; sleep 3 ; ok "both Shift keys: the qubes get ru" root 'grep -qx "keyboard_layout=ru++" /run/qubesd-set' ; vm key shift shift_r ; sleep 3 ; ok "and us again" root 'tail -1 /run/qubesd-set | grep -qx "keyboard_layout=us++"'
 plasma 'busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock' ; locked() { plasma 'busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive' | grep -q true ; } ; ok "locked" wait_for 15 locked ; sleep 4
