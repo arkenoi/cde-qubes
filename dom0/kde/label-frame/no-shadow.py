@@ -33,6 +33,8 @@ class Surface:
         self.source, self.size = None, None                                     # what the program said to its wp_viewport
         self.parts, self.cut, self.changed = {}, (0, 0), False                  # wl_subsurface: its place; what is left out at the left and top; to be said at the next commit
         self.regions = {}                                                       # those that are set: what was left out then
+        self.states, self.serial, self.acked = None, None, None                 # the last xdg_toplevel.configure's states, the last xdg_surface.configure, and what the program has answered
+        self.again, self.instead, self.heard = None, None, False                # see too_small: our own configure, the one it repeats, and whether the program has answered it
 
 
 class Session(lf.Session):
@@ -123,6 +125,14 @@ class Session(lf.Session):
         elif m and name == 'set_window_geometry':
             m.box, m.changed = struct.unpack('=iiii', body), True
             return [] if m.port else None               # at the commit, see trimmed
+        elif m and name == 'ack_configure':
+            serial = U.unpack(body)[0]
+            if serial == m.again:                       # KWin doesn't know it
+                m.heard, m.changed, serial = True, True, m.instead
+                if serial == m.acked:
+                    return []
+            m.acked = serial
+            return [(obj, op('xdg_surface', name), U.pack(serial))]
 
     def wp_viewport(self, obj, name, body):
         m = self.by.get(obj)
@@ -181,7 +191,8 @@ class Session(lf.Session):
         """what has to be said before a commit, so that only the window itself is shown"""
         m.changed = False
         x, y, w, h = [v / 256 for v in m.source] if m.source else (0, 0, m.buffer[0] / m.scale, m.buffer[1] / m.scale)     # in the units of a surface without a wp_viewport
-        size, box, before = m.size or (w, h), m.box, m.cut
+        size, before = m.size or (w, h), m.cut
+        box = self.too_small(m, size) if m.box and m.window in self.tiled and m.states is not None and (m.box[0] + m.box[2] > size[0] or m.box[1] + m.box[3] > size[1]) else m.box
         if box and self.ours_to_trim(m) and box[0] >= 0 < box[2] and box[1] >= 0 < box[3] and box[0] + box[2] <= size[0] and box[1] + box[3] <= size[1] and box != (0, 0, *size):
             m.cut, a, b = box[:2], w / size[0], h / size[1]
             out = [say(m.port, 'wp_viewport', 'set_source', *(int(v * 256) for v in (x + box[0] * a, y + box[1] * b, box[2] * a, box[3] * b))),
@@ -199,6 +210,17 @@ class Session(lf.Session):
                 out += [say(obj, 'wl_surface', name, 0)]
         return out
 
+    def too_small(self, m, size):
+        """After maximized and back to normal Chromium can forget its margin: the picture has the size that only the window should have, with the margin in it.
+        It makes that right at the next change of size, so it hears the same size once more. If that doesn't help, the margin is taken to be the same on all sides."""
+        x, y, w, h = m.box
+        if m.instead != m.serial:
+            m.again, m.instead, m.heard = m.serial ^ 1 << 31, m.serial, False
+            self.back += message(m.window, op('xdg_toplevel', 'configure', 'event'), struct.pack('=ii', w, h) + m.states) + message(m.xdg, op('xdg_surface', 'configure', 'event'), U.pack(m.again))
+        elif m.heard:
+            return x, y, int(size[0] - 2 * x), int(size[1] - 2 * y)
+        return m.box
+
     # ---------------------------------------------------------------- what the program hears
     def told(self, data):
         out, pos = [], 0
@@ -208,7 +230,12 @@ class Session(lf.Session):
             kind, body = self.kind.get(obj), None
             if kind == 'xdg_toplevel' and obj in self.tiled and code == op(kind, 'configure', 'event') and self.version.get(obj, 1) > 1:
                 w, h, n = struct.unpack_from('=iiI', data, pos + 8)
+                for m in self.surfaces.values():
+                    if m.window == obj:
+                        m.states = data[pos + 16:pos + size]
                 body = struct.pack('=iiI', w, h, n + len(TILED)) + data[pos + 20:pos + 20 + n] + TILED
+            elif kind == 'xdg_surface' and obj in self.by and U.unpack_from(data, pos + 8)[0] != self.by[obj].again:
+                self.by[obj].serial = U.unpack_from(data, pos + 8)[0]
             elif kind in ('wl_pointer', 'wl_touch') and size > 8:
                 body = self.place(obj, kind, P[kind]['event'][code][0], data[pos + 8:pos + size])
             elif kind == 'zwp_linux_buffer_params_v1' and code == op(kind, 'created', 'event') and obj in self.sizes:

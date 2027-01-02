@@ -25,6 +25,10 @@ jobs:
       - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 170 bash /k/test/between.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
       - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 240 bash /k/test/menus.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
       - run: docker exec -e LC_ALL=C.UTF-8 -e HOME=/root f41 timeout 170 bash /k/test/shadow.sh /kit /out chromium-browser --no-sandbox 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
+      - run: |
+          for how in '' deaf; do
+            docker exec -e LC_ALL=C.UTF-8 -e HOME=/root -e NO_MENU=1 f41 timeout 170 bash /k/test/shadow.sh /kit /out python3 /k/test/clumsy.py /kit $how 2>&1 | grep -v dbus-daemon ; [ ${PIPESTATUS[0]} = 0 ] || exit 1
+          done
       - if: failure()
         run: tail -n 40 out/*.log
       - uses: actions/upload-artifact@v4

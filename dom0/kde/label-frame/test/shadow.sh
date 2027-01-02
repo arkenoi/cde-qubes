@@ -1,6 +1,6 @@
 #!/bin/bash
 # shadow.sh KIT OUT CHROMIUM [FLAGS...]: Chromium behind no-shadow.py (with label-frame.py and protocols.json in KIT): no black edge in its window and its menu, and the mouse is where it points.
-# Needs what run.sh needs, and xdotool. Ends with SHADOW PASS or SHADOW FAIL; the pictures stay in OUT.
+# NO_MENU=1 leaves the menu out, for clumsy.py in place of Chromium. Needs what run.sh needs, and xdotool. Ends with SHADOW PASS or SHADOW FAIL; the pictures stay in OUT.
 set -u
 [ "${DBUS_SESSION_BUS_ADDRESS:-}" = "${LF_BUS:-none}" ] || exec dbus-run-session -- bash -c 'LF_BUS=$DBUS_SESSION_BUS_ADDRESS exec bash "$@"' - "$0" "$@"
 KIT=$1 OUT=$2 ; shift 2 ; BAD=0 LINE=115,210,22
@@ -8,7 +8,7 @@ export XDG_RUNTIME_DIR="$(mktemp -d)" XDG_CONFIG_HOME="$(mktemp -d)" GTK_A11Y=no
 ok() { if [ "$1" = 0 ]; then echo "ok   $2"; else echo "BAD  $2 ${3:-}"; BAD=1; fi; }
 printf '[General]\nName=green\nColorScheme=green\n[Colors:Header]\nBackgroundNormal=%s\nForegroundNormal=255,255,255\n[WM]\nactiveBackground=%s\ninactiveBackground=%s\nactiveForeground=255,255,255\ninactiveForeground=255,255,255\n' $LINE $LINE $LINE > green.colors
 Xvfb -displayfd 5 -screen 0 1400x1000x24 5> x > /dev/null 2>&1 & for i in $(seq 50); do [ -s x ] && break; sleep .1; done ; X=:$(cat x)
-kwin_wayland --x11-display $X --no-lockscreen --no-global-shortcuts --width 1400 --height 1000 --socket kwin-test > "$OUT/kwin-shadow.log" 2>&1 &
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='js.debug=true;qml.debug=true;kwin_scripting.debug=true' kwin_wayland --x11-display $X --no-lockscreen --no-global-shortcuts --width 1400 --height 1000 --socket kwin-test > "$OUT/kwin-shadow.log" 2>&1 &
 trap 'kill $(jobs -p) 2>/dev/null' EXIT
 for i in $(seq 50); do [ -S kwin-test ] && busctl --user status org.kde.KWin > /dev/null 2>&1 && break; sleep .2; done
 js() { echo "for (const w of workspace.stackingOrder) if (w.normalWindow) { $1 }" > s.js ; local i ; i=$(busctl --user call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript ss "$R/s.js" "s$RANDOM$RANDOM" | cut -d' ' -f2) ; busctl --user call org.kde.KWin "/Scripting/Script$i" org.kde.kwin.Script run > /dev/null ; sleep "${2:-1.5}" ; }
@@ -44,6 +44,8 @@ look plain
 js 'w.setMaximize(true, true)' ; look maximized
 js 'w.setMaximize(false, false)' ; look restored
 js 'w.frameGeometry = {x: 100, y: 60, width: 720, height: 560}' ; look resized
+js 'w.setMaximize(true, true)' ; look 'maximized again' ; js 'w.setMaximize(false, false)' ; look 'restored again'
+if [ -z "${NO_MENU:-}" ]; then
 DISPLAY=$X xdotool mousemove $px $((gy + gh - 40)) ; sleep .5 ; DISPLAY=$X import -window root before.png ; DISPLAY=$X xdotool click 3 ; sleep 1.5 ; DISPLAY=$X import -window root "$OUT/shadow-menu.png"
 python3 -I - before.png "$OUT/shadow-menu.png" <<'P'
 import subprocess, sys
@@ -59,5 +61,6 @@ print('     menu %dx%d: black in its edge %d of %d, its round corners' % (x1 - x
 sys.exit(black > len(edge) * .05)
 P
 ok $? 'menu'
+fi
 grep -q 'Traceback\|KWin: ' "$OUT/shadow.log" ; [ $? != 0 ] ; ok $? 'no complaints'
 [ $BAD = 0 ] && echo "SHADOW PASS" || { tail -n 5 "$OUT/shadow.log" ; echo "picture, base64: $(convert "$OUT/shadow-plain.png" -resize 50% -quality 60 jpg:- | base64 -w0)" ; } ; [ $BAD = 0 ] || { echo "SHADOW FAIL" ; exit 1 ; }
