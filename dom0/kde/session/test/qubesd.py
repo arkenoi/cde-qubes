@@ -12,7 +12,7 @@ class Call(socketserver.StreamRequestHandler):
         data = self.rfile.read()
         head, _, payload = data.partition(b'\0')
         words = head.decode().split(' ')
-        method, _, arg = words[1].partition('+')
+        method, _, arg = next((w for w in words if w.startswith('admin.')), '').partition('+')
         out = None
         if method == 'admin.vm.List':
             out = 'dom0 class=AdminVM state=Running\n'
