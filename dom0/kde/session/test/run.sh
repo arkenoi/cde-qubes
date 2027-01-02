@@ -1,5 +1,5 @@
 #!/bin/bash
-# run.sh VM-DIR CDE-QUBES CDE-KIT OUT: the whole way in a virtual machine: Xfce with the CDE panel, install, Plasma by a real login, CDE in Plasma, Xfce again, back.
+# run.sh VM-DIR CDE-QUBES CDE-KIT OUT (after CDE-QUBES/build.sh): the whole way in a virtual machine: Xfce with the CDE panel, install, Plasma by a real login, CDE in Plasma, Xfce again, back.
 set -u ; HERE="$(cd "$(dirname "$0")" && pwd)" ; D=$1 Q=$2 KIT=$3 O=$4 ; mkdir -p "$O" ; export HOME_IN=/home/ark ; P=/home/ark/plasma
 cp "$D/key" /tmp/vmkey ; chmod 600 /tmp/vmkey ; S=(-q -i /tmp/vmkey -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=5)
 root() { timeout ${T:-120} ssh "${S[@]}" -p 2222 root@127.0.0.1 "$@" ; }
@@ -28,14 +28,14 @@ state() { root 'cd / && { rpm -qa | sort ; find etc -xdev \( -type f -o -type l 
 
 vm start "$D" ; wait_for 120 root true || { tail -90 /tmp/vm.console ; exit 1 ; }
 scp "${S[@]}" -P 2222 /tmp/inside root@127.0.0.1:/usr/local/bin/inside ; root 'chmod 755 /usr/local/bin/inside ; systemctl is-system-running --wait ; systemctl --failed --no-legend --plain | head'
-tar -C "$Q" --exclude=.git -cf - . | root 'mkdir -p /opt/q && tar -C /opt/q -xf - && chown -R ark /opt/q'
+root 'mkdir -p /opt/q && tar -C /opt/q -xzf - && chown -R ark /opt/q' < "$Q/dist/cde-qubes43-dom0.tar.gz"
 tar -C "$Q/dom0/kde/session" -cf - plasma-beside files | root "mkdir -p $P && tar -C $P -xf - && chown -R ark $P" ; tar -C "$KIT" -cf - . | root 'mkdir -p /home/ark/cde && tar -C /home/ark/cde -xf - && chown -R ark /home/ark/cde && chmod +x /home/ark/cde/cde-desktop'
 
 echo "--- Xfce, with the CDE panel as on a machine that has had it for long"
 must "login to Xfce" login "" xfce4-session ; sleep 8
 xfce 'setxkbmap -layout us,ru -option grp:shifts_toggle' ; xfce 'xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-on-ac-off -n -t int -s 7' ; xfce 'xfconf-query -c xfce4-screensaver -p /saver/idle-activation/delay -n -t int -s 9'
 xfce 'xrandr --output Virtual-1 --mode 1024x768 || xrandr' ; sleep 2
-OLD=${OLD_CDE:-} ; xfce "bash /opt/q/dom0/install-dom0.sh -y" > "$O/install-dom0.log" 2>&1 ; grep -q '^Done' "$O/install-dom0.log" || tail -20 "$O/install-dom0.log" ; must "CDE for Xfce" grep -q '^Done' "$O/install-dom0.log"
+OLD=${OLD_CDE:-} ; xfce "bash /opt/q/cde-qubes43-dom0/install-dom0.sh -y" > "$O/install-dom0.log" 2>&1 ; grep -q '^Done' "$O/install-dom0.log" || tail -20 "$O/install-dom0.log" ; must "CDE for Xfce" grep -q '^Done' "$O/install-dom0.log"
 root "sed -i '/^OnlyShowIn=/d' $HOME_IN/.config/autostart/cdepanel-qubes.desktop ; echo '# the one from before' >> $HOME_IN/.themes/cdetheme/scripts/cdepanel.py ; sed -i 's/^nworkspaces:.*/nworkspaces: 8/' $HOME_IN/.config/CdePanel/config"
 xfce 'xfce4-session-logout --logout' ; ok "login with it" login "" xfce4-session ; sleep 15 ; ok "the CDE panel runs in Xfce" root 'pgrep -u ark -f scripts/cdepanel.py' ; shot xfce-before
 state > "$O/state-before"
