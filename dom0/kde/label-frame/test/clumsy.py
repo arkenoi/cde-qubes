@@ -1,4 +1,4 @@
-"""clumsy.py KIT [deaf]: a white window with a black margin of 10 around it, that forgets the margin after maximized and back to normal as Chromium can; deaf: also when it hears its size again.
+"""python3 -I clumsy.py KIT [deaf]: a white window with a black margin of 10 around it, that forgets the margin after maximized and back to normal as Chromium can; deaf: also when it hears its size again.
 For shadow.sh in place of Chromium: it marks clicks as the page there does."""
 import importlib.machinery, importlib.util, mmap, os, socket, struct, sys
 l = importlib.machinery.SourceFileLoader('lf', sys.argv[1] + '/label-frame.py'); lf = importlib.util.module_from_spec(importlib.util.spec_from_loader('lf', l)); l.exec_module(lf)
