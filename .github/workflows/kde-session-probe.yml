@@ -9,7 +9,7 @@ jobs:
         run: |
           set +e
           printf '[q]\nname=q\nbaseurl=https://yum.qubes-os.org/r4.3/current/dom0/fc41\ngpgcheck=0\n' > /etc/yum.repos.d/q.repo
-          mkdir /r ; cd /r ; dnf -q -y download --resolve --destdir=/r qubes-release qubes-core-dom0-linux kde-settings-qubes qubes-desktop-linux-common-wayland cpio 2>&1 | tail -3 ; dnf -q -y install cpio
+          mkdir /r ; cd /r ; dnf -q -y download --destdir=/r qubes-release qubes-core-dom0-linux qubes-core-dom0 qubes-core-admin-client qubes-rpm-oxide qubes-desktop-linux-common qubes-desktop-linux-common-wayland kde-settings-qubes qubes-desktop-linux-manager qubes-gui-dom0 2>&1 | tail -3 ; dnf -q -y install cpio
           mkdir /x ; cd /x ; for f in /r/*qubes*.rpm ; do rpm2cpio $f | cpio -idm --quiet 2>/dev/null ; done
           grep -rn "qubes-4-primary\|qubes-.*-primary" . | cut -c1-250 ; find . -name '*dnf*' ; ls etc/pki/rpm-gpg
           for f in /r/*qubes*.rpm ; do rpm -qp --scripts --triggers $f 2>/dev/null | grep -n "rpm-gpg" && echo $f ; done
