@@ -11,13 +11,14 @@ kwin_wayland --x11-display $X --no-lockscreen --no-global-shortcuts --width 1000
 trap 'kill $(jobs -p) 2>/dev/null' EXIT
 for i in $(seq 50); do [ -S kwin-test ] && busctl --user status org.kde.KWin > /dev/null 2>&1 && break; sleep .2; done
 pref=/etc/firefox/defaults/pref/label-frame.js
+# Firefox draws a menu that fits into its window there; one that reaches out, as here, is a window of its own with a line.
 menu() {    # KIND on|off: a picture of the program's menu, and whether the edge inside the line is black
     local n="$1-$2" run=(python3 "$HERE/menu.py" "$1") p
     rm -f "$pref" "$XDG_CONFIG_HOME"/gtk-?.0/gtk.css
     if [ "$2" = on ]; then
         mkdir -p "$XDG_CONFIG_HOME"/gtk-{3,4}.0 "${pref%/*}" ; for v in 3 4; do cp "$HERE/../gtk$v.css" "$XDG_CONFIG_HOME/gtk-$v.0/gtk.css" ; done ; cp "$HERE/../firefox-menus.js" "$pref"
     fi
-    [ "$1" != firefox ] || { mkdir "prof-$n" ; echo '<title>menu</title><body style="background:#fff">' > menu.html ; run=(env HOME="$R" MOZ_ENABLE_WAYLAND=1 WAYLAND_DEBUG=client firefox --no-remote --profile "$R/prof-$n" "file://$R/menu.html") ; }
+    [ "$1" != firefox ] || { mkdir "prof-$n" ; echo '<title>menu</title><body style="background:#fff">' > menu.html ; run=(env HOME="$R" MOZ_ENABLE_WAYLAND=1 firefox --no-remote --width 600 --height 400 --profile "$R/prof-$n" "file://$R/menu.html") ; }
     WAYLAND_DISPLAY=kwin-test python3 "$KIT/label-frame.py" --name work --scheme "$R/green.colors" --socket "$R/dom0-$n" \
         python3 "$KIT/label-frame.py" --answer --socket "$R/qube-$n" env GDK_BACKEND=wayland "${run[@]}" > "$OUT/menu-$n.log" 2>&1 & p=$!
     if [ "$1" = firefox ]; then sleep 20 ; else sleep 4 ; fi
@@ -42,8 +43,7 @@ black = sum(max(c) < 40 for c in edge)
 print('menu %dx%d, black in its edge: %d of %d' % (r - l + 1, b - t + 1, black, len(edge)))
 sys.exit((black > 0) == (sys.argv[3] == 'on'))
 P
-    [ $? = 0 ] ; r=$? ; [ "$1" != firefox ] || grep -a "get_popup\|get_subsurface\|set_window_geometry\|get_toplevel\|popup.*configure\|set_position" "$OUT/menu-$n.log" | tail -n 30 | cut -c1-160 | sed 's/^/DBG /'
-    if [ $r = 0 ]; then echo "ok   $1, settings $2" ; else echo "BAD  $1, settings $2" ; BAD=1 ; echo "picture, base64: $(convert "$OUT/menu-$n.png" -resize 60% -quality 60 jpg:- | base64 -w0)" ; fi
+    if [ $? = 0 ]; then echo "ok   $1, settings $2" ; else echo "BAD  $1, settings $2" ; BAD=1 ; echo "picture, base64: $(convert "$OUT/menu-$n.png" -resize 60% -quality 60 jpg:- | base64 -w0)" ; fi
 }
 for k in gtk3 gtk4 ${MENUS_TOO-firefox}; do menu $k off ; menu $k on ; done
 [ $BAD = 0 ] && echo "MENUS PASS" || { echo "MENUS FAIL" ; exit 1 ; }
