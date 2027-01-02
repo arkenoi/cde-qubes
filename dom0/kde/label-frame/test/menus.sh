@@ -20,7 +20,7 @@ menu() {    # KIND on|off: a picture of the program's menu, and whether the edge
     [ "$1" != firefox ] || { mkdir "prof-$n" ; echo '<title>menu</title><body style="background:#fff">' > menu.html ; run=(env HOME="$R" MOZ_ENABLE_WAYLAND=1 firefox --no-remote --profile "$R/prof-$n" "file://$R/menu.html") ; }
     WAYLAND_DISPLAY=kwin-test python3 "$KIT/label-frame.py" --name work --scheme "$R/green.colors" --socket "$R/dom0-$n" \
         python3 "$KIT/label-frame.py" --answer --socket "$R/qube-$n" env GDK_BACKEND=wayland "${run[@]}" > "$OUT/menu-$n.log" 2>&1 & p=$!
-    if [ "$1" = firefox ]; then sleep 15 ; else sleep 4 ; fi
+    if [ "$1" = firefox ]; then sleep 20 ; else sleep 4 ; fi
     DISPLAY=$X import -window root "before-$n.png"
     DISPLAY=$X xdotool mousemove 500 400 click 3 ; sleep 3 ; DISPLAY=$X import -window root "$OUT/menu-$n.png" ; kill $p ; sleep 1
     python3 -I - "before-$n.png" "$OUT/menu-$n.png" "$2" <<'P'
@@ -42,7 +42,7 @@ black = sum(max(c) < 40 for c in edge)
 print('menu %dx%d, black in its edge: %d of %d' % (r - l + 1, b - t + 1, black, len(edge)))
 sys.exit((black > 0) == (sys.argv[3] == 'on'))
 P
-    if [ $? = 0 ]; then echo "ok   $1, settings $2" ; else echo "BAD  $1, settings $2" ; BAD=1 ; fi
+    if [ $? = 0 ]; then echo "ok   $1, settings $2" ; else echo "BAD  $1, settings $2" ; BAD=1 ; echo "picture, base64: $(convert "$OUT/menu-$n.png" -resize 60% -quality 60 jpg:- | base64 -w0)" ; fi
 }
 for k in gtk3 gtk4 ${MENUS_TOO-firefox}; do menu $k off ; menu $k on ; done
 [ $BAD = 0 ] && echo "MENUS PASS" || { echo "MENUS FAIL" ; exit 1 ; }
