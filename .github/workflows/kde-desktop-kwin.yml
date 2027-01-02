@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: {submodules: true}
-      - run: git fetch -q origin claude/project-thread-1rxord && mkdir kw && git archive "$KWIN" dom0/kde/kwin | tar -x --strip-components=2 -C kw
+      - run: git fetch -q --no-recurse-submodules origin claude/project-thread-1rxord && mkdir kw && git archive "$KWIN" dom0/kde/kwin | tar -x --strip-components=2 -C kw
       - uses: actions/download-artifact@v4
         with: {name: kwin, path: kwin, run-id: "${{ env.KWIN_RUN }}", github-token: "${{ github.token }}"}
       - run: git clone -q --depth 1 https://github.com/QubesOS/qubes-desktop-linux-kde "$RUNNER_TEMP/qk" && mkdir "$RUNNER_TEMP/out"
