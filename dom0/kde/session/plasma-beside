@@ -38,6 +38,13 @@ facts() {
 entry_in_plasma() {     # would this autostart entry run in Plasma, too?
     ! grep -qiE '^Hidden=true' "$1" && { ! grep -q '^OnlyShowIn=' "$1" || grep -qE '^OnlyShowIn=(.*;)?KDE(;|$)' "$1" ; } && ! grep -qE '^NotShowIn=(.*;)?KDE(;|$)' "$1" ; }
 
+own_shortcuts() {   # those that differ from what Xfce and Qubes come with
+    local name value esc came=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
+    timeout 5 xfconf-query -c xfce4-keyboard-shortcuts -lv 2>/dev/null | sed -n 's,^/commands/custom/,,p' | grep -vE '^override|/startup-notify ' | while read -r name value ; do
+        esc=$(sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<< "$name")
+        grep -F "name=\"$esc\"" "$came" 2>/dev/null | sed 's/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&apos;/'"'"'/g; s/&amp;/\&/g' | grep -qF "value=\"$value\"" || echo "$name  $value"
+    done ; }
+
 look() {
     local x f d s
     say "This machine"
@@ -77,9 +84,7 @@ look() {
         if grep -qa foreground-kde /usr/local/bin/lq-tray ; then echo "  Liteqube's tray icons (lq-tray): new enough for Plasma"
         else echo "  Liteqube's tray icons (lq-tray): TOO OLD for Plasma, they would be dark. Version 0.3.3 or newer is needed." ; fi
     else echo "  Liteqube's tray icons (lq-tray): not installed in dom0" ; fi
-    x=$(comm -23 <(timeout 5 xfconf-query -c xfce4-keyboard-shortcuts -lv 2>/dev/null | sed -n 's,^/commands/custom/,,p' | grep -v '^override' | sort) \
-                 <(timeout 5 xfconf-query -c xfce4-keyboard-shortcuts -lv 2>/dev/null | sed -n 's,^/commands/default/,,p' | sort))
-    [ -z "$x" ] || { echo "  Your own shortcuts for commands. Plasma doesn't take them over:" ; sed 's/^/    /' <<< "$x" ; }
+    x=$(own_shortcuts) ; [ -z "$x" ] || { echo "  Your own shortcuts for commands. Plasma doesn't take them over:" ; sed 's/^/    /' <<< "$x" ; }
 
     say "Programs that start at login, and would in Plasma, too"
     for f in "$HOME"/.config/autostart/*.desktop /etc/xdg/autostart/*.desktop ; do

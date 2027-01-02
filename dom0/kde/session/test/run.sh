@@ -31,17 +31,21 @@ scp "${S[@]}" -P 2222 /tmp/inside root@127.0.0.1:/usr/local/bin/inside ; root 'c
 root 'mkdir -p /opt/q && tar -C /opt/q -xzf - && chown -R ark /opt/q' < "$Q/dist/cde-qubes43-dom0.tar.gz"
 tar -C "$Q/dom0/kde/session" -cf - plasma-beside files | root "mkdir -p $P && tar -C $P -xf - && chown -R ark $P" ; tar -C "$KIT" -cf - . | root 'mkdir -p /home/ark/cde && tar -C /home/ark/cde -xf - && chown -R ark /home/ark/cde && chmod +x /home/ark/cde/cde-desktop'
 
+# Qubes' own list of packages names a key that isn't in this machine, and checks are off in it anyway
+root 'grep -rn gpgkey /etc/yum.repos.d/qubes* /etc/dnf | cut -c1-200 ; ls /etc/pki/rpm-gpg ; sed -i "/^ *gpgkey/d ; s/^ *gpgcheck *=.*/gpgcheck=0/" /etc/yum.repos.d/*.repo'
+# the keyboard as Qubes' installer writes it
+printf 'Section "InputClass"\nIdentifier "k"\nMatchIsKeyboard "on"\nOption "XkbLayout" "us,ru"\nOption "XkbOptions" "grp:shifts_toggle"\nEndSection\n' | root 'cat > /etc/X11/xorg.conf.d/00-keyboard.conf ; systemctl restart lightdm'
 echo "--- Xfce, with the CDE panel as on a machine that has had it for long"
 must "login to Xfce" login "" xfce4-session ; sleep 8
-xfce 'setxkbmap -layout us,ru -option grp:shifts_toggle' ; xfce 'xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-on-ac-off -n -t int -s 7' ; xfce 'xfconf-query -c xfce4-screensaver -p /saver/idle-activation/delay -n -t int -s 9'
-xfce 'xrandr --output Virtual-1 --mode 1024x768 || xrandr' ; sleep 2
+xfce 'xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>y" -n -t string -s "my-command -x"' ; xfce 'xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-on-ac-off -n -t int -s 7' ; xfce 'xfconf-query -c xfce4-screensaver -p /saver/idle-activation/delay -n -t int -s 9'
 OLD=${OLD_CDE:-} ; xfce "bash /opt/q/cde-qubes43-dom0/install-dom0.sh -y" > "$O/install-dom0.log" 2>&1 ; grep -q '^Done' "$O/install-dom0.log" || tail -20 "$O/install-dom0.log" ; must "CDE for Xfce" grep -q '^Done' "$O/install-dom0.log"
 root "sed -i '/^OnlyShowIn=/d' $HOME_IN/.config/autostart/cdepanel-qubes.desktop ; echo '# the one from before' >> $HOME_IN/.themes/cdetheme/scripts/cdepanel.py ; sed -i 's/^nworkspaces:.*/nworkspaces: 8/' $HOME_IN/.config/CdePanel/config"
-xfce 'xfce4-session-logout --logout' ; ok "login with it" login "" xfce4-session ; sleep 15 ; ok "the CDE panel runs in Xfce" root 'pgrep -u ark -f scripts/cdepanel.py' ; shot xfce-before
+xfce 'xfce4-session-logout --logout' ; ok "login with it" login "" xfce4-session ; sleep 15 ; ok "the CDE panel runs in Xfce" root 'pgrep -u ark -f scripts/cdepanel.py' ; shot xfce-before ; xfce 'xrandr --output Virtual-1 --mode 1024x768 || xrandr' ; sleep 2
 state > "$O/state-before"
 
 echo "--- look" ; xfce "$P/plasma-beside look" | tee "$O/look.txt" ; state > "$O/state-look" ; ok "look changes nothing" diff "$O/state-before" "$O/state-look"
 ok "it sees the screen, the layouts and CDE" eval '[ "$(grep -cE "1024x768 at|\"us,ru\"|CDE panel and theme: installed" "$O/look.txt")" = 3 ]'
+ok "it names the one shortcut of our own" eval '[ "$(grep -A9 "Your own shortcuts" "$O/look.txt" | grep "^    " | sed "s/^ *//")" = "<Super>y  my-command -x" ]'
 echo "--- install" ; T=900 ok "install" xfce "bash -c 'echo y | $P/plasma-beside install'" > "$O/install.log" 2>&1 ; grep -q '^Done' "$O/install.log" || tail -60 "$O/install.log" ; must "it says so" grep -q '^Done' "$O/install.log"
 ok "Xfce goes on meanwhile" root 'pgrep -u ark -x xfwm4' ; xfce 'notify-send hello' ; ok "notifications are Xfce's" root 'pgrep -u ark -x xfce4-notifyd && ! pgrep -u ark plasma'
 L=$(root 'pgrep -x lightdm') ; xfce 'xfce4-session-logout --logout' ; ok "after the logout the login manager starts anew" wait_for 40 root "pgrep -x lightdm && [ \"\$(pgrep -x lightdm | head -1)\" != '$(head -1 <<< "$L")' ]"
