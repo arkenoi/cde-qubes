@@ -22,6 +22,7 @@ jobs:
           docker exec f41 sh -c 'rpm -q kwin gtk3 gtk4 ; setcap -r /usr/bin/kwin_wayland ; useradd dom0 ; bash /k/build.sh /kit ; ls -l /kit'
       - run: docker exec -u dom0 -e LC_ALL=C.UTF-8 -e HOME=/home/dom0 f41 timeout 170 bash /k/test/run.sh /kit /out
       - run: docker exec -u dom0 -e LC_ALL=C.UTF-8 -e HOME=/home/dom0 f41 timeout 170 bash /k/test/copy.sh /kit /out
+      - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 170 bash /k/test/between.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
       - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 240 bash /k/test/menus.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
       - if: failure()
         run: tail -n 40 out/*.log
