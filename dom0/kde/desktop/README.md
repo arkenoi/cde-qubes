@@ -44,7 +44,8 @@ network, nothing of Plasma is changed or removed. End the two trials first (`cde
 - **The frame** is a plugin for exactly one version of KWin. Before each login its version is compared; if it isn't the right one, or if KWin ended
   within seconds of the last login with the frame, you get KDE's frame and a message, and the rest stays CDE's. An update of Plasma in dom0 therefore
   needs a new build of the plugin (`../build.sh`).
-- **Qubes' preview with virtio-gpu** (its dom0 is PVH): the frame stays off there by itself until it is checked that the labels' colours reach it. The rest can be tried.
+- **Qubes' preview with virtio-gpu** (its dom0 is PVH): the frame is on there only while the windows of every virtio-gpu qube come through `../label-frame`, by a service
+  named `label-frames` that calls `cde-desktop recheck` when such a qube starts or ends. Otherwise you get KDE's frame and a message. The rest is on.
 - **No session at all**: log in on a text console (Ctrl+Alt+F3) and run `~/.local/share/cde-desktop/cde-desktop off`.
 
 Going back restores your values, not the whole files, in `kwinrc`, `kdeglobals` and `kcminputrc`, so what you changed there meanwhile stays. The files that KDE

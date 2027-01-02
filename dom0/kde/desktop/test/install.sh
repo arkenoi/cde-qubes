@@ -46,6 +46,21 @@ printf "PVH\n" > /tmp/pvh ; ok "a PVH dom0: no frame" eval 'as env CDE_GUEST_TYP
 start_windows ; ok "install" cde install ; ok "frame, panel, colours, fonts, icons, pointer" all_on 15 ; cde_on ; frame cdeframe || echo "no frame"
 [ $bad = 0 ] || { mine status ; mine log 60 ; exit 1 ; }
 x gtk-launch xfce4-terminal.desktop ; x env XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole >/dev/null 2>&1 & sleep 5 ; shot 1-on ; ok "dom0's frame in CDE's blue-grey" eval '[ $($(command -v convert-for-the-test || command -v convert) "$O/1-on.png" -fill white +opaque "rgb(174,178,195)" -fill black -opaque "rgb(174,178,195)" -format "%[fx:int((1-mean)*w*h)]" info:) -gt 1000 ]' ; mine status ; ok "no second installation" no cde install
+# a native Wayland window (KDE's terminal) in the panel's own list, and through it back again
+lists() { x env XDG_CURRENT_DESKTOP=KDE XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=xcb PYTHONPATH="$(cat $D/modules):$H/.themes/cdetheme/scripts" python3 -B -c '
+import sys ; from PyQt5 import QtWidgets ; a = QtWidgets.QApplication([]) ; import WinTasks as W
+def k(): return [w for w in W.snapshot() if w.wid < 0 and "konsole" in (w.cls or "")][0]
+print([(w.wid, w.cls) for w in W.snapshot()]) ; w = k() ; W.minimize(w.wid) ; h = k().hidden ; W.activate(w.wid) ; print(w.label(), h, k().hidden, W.active_window() == w.wid) ; sys.exit(not (h and not k().hidden))' ; }
+x env QT_QPA_PLATFORM=wayland XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 KDE_FULL_SESSION=true konsole --separate > "$O/konsole.log" 2>&1 & sleep 5
+ok "the window list has native Wayland windows" lists ; [ $bad = 0 ] || tail -n 5 "$O/konsole.log"
+# the preview with virtio-gpu: no frame of ours unless label-frames is on and every such qube goes through it
+pvh() { as env CDE_PLUGINS="$CDE_PLUGINS" CDE_GUEST_TYPE=/tmp/pvh "$D/cde-desktop" recheck ; sleep 2 ; }
+host() { as env "WAYLAND_DISPLAY=$1" bash -c 'exec -a qubes-virtgpu-host python3 -c "import time ; time.sleep(60)"' & sleep 1 ; }
+pvh ; ok "virtio-gpu without label-frames: Breeze's frame" frame breeze
+printf '[Service]\nExecStart=/bin/true\n[Install]\nWantedBy=default.target\n' | as tee $H/.config/systemd/user/label-frames.service >/dev/null ; us --quiet enable label-frames
+pvh ; ok "with label-frames: CDE's frame" frame cdeframe ; host label-frame-work ; pvh ; ok "and with a qube that goes through it" frame cdeframe
+host wayland-0 ; pvh ; ok "with one that doesn't: Breeze's frame" frame breeze ; pkill -u dom0 -f '^qubes-virtgpu-host' ; pvh ; ok "and when that has ended: CDE's frame" frame cdeframe
+us --quiet disable label-frames ; rm $H/.config/systemd/user/label-frames.service ; us daemon-reload
 logout ; ok "logged in again: all of it is on" login both_on ; start_windows ; sleep 4 ; shot 2-login
 for s in qubes-qube-manager ; do command -v $s ; done
 XW=$(pgrep -u dom0 -x Xwayland) ; x_lives() { [ "$XW" = "$(pgrep -u dom0 -x Xwayland)" ] && [ "$(panels)" = "$PANELS" ] && pgrep -f widget.py >/dev/null && return 0 ; echo "Xwayland was $XW, is $(pgrep -u dom0 -x Xwayland); panels: $(panels) instead of $PANELS" ; return 1 ; }      # with it all X11 windows would go, and a dead panel's must not stay
