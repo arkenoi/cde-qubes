@@ -31,8 +31,8 @@ scp "${S[@]}" -P 2222 /tmp/inside root@127.0.0.1:/usr/local/bin/inside ; root 'c
 root 'mkdir -p /opt/q && tar -C /opt/q -xzf - && chown -R ark /opt/q' < "$Q/dist/cde-qubes43-dom0.tar.gz"
 tar -C "$Q/dom0/kde/session" -cf - plasma-beside files | root "mkdir -p $P && tar -C $P -xf - && chown -R ark $P" ; tar -C "$KIT" -cf - . | root 'mkdir -p /home/ark/cde && tar -C /home/ark/cde -xf - && chown -R ark /home/ark/cde && chmod +x /home/ark/cde/cde-desktop'
 
-# Qubes' own list of packages names a key that isn't in this machine, and checks are off in it anyway
-root 'grep -rn gpgkey /etc/yum.repos.d/qubes* /etc/dnf | cut -c1-200 ; ls /etc/pki/rpm-gpg ; sed -i "/^ *gpgkey/d ; s/^ *gpgcheck *=.*/gpgcheck=0/" /etc/yum.repos.d/*.repo'
+# an installed dom0 knows these keys; Qubes' package for that could not add them while the disk was made
+root 'rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-41-primary /etc/pki/rpm-gpg/RPM-GPG-KEY-qubes-4.3-primary && rpm -qa gpg-pubkey* | wc -l'
 # the keyboard as Qubes' installer writes it
 printf 'Section "InputClass"\nIdentifier "k"\nMatchIsKeyboard "on"\nOption "XkbLayout" "us,ru"\nOption "XkbOptions" "grp:shifts_toggle"\nEndSection\n' | root 'cat > /etc/X11/xorg.conf.d/00-keyboard.conf ; systemctl restart lightdm'
 echo "--- Xfce, with the CDE panel as on a machine that has had it for long"
