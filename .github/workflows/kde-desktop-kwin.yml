@@ -1,0 +1,40 @@
+name: CDE installation with the corrected KWin
+# KWIN_RUN is a run of the workflow that builds this KWin; its package is kept for a limited time, so name a newer run here when it is gone. The kit isn't kept as an artifact: Qubes Top, which is in it, has no licence.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-46gmgw]
+    paths: [".github/workflows/kde-desktop-kwin.yml"]
+permissions:
+  contents: read
+  actions: read
+env:
+  KWIN: a7325ef
+  KWIN_RUN: "53280299550"
+jobs:
+  fedora41:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: {submodules: true}
+      - run: git fetch -q --no-recurse-submodules origin claude/project-thread-1rxord && mkdir kw && git archive "$KWIN" dom0/kde/kwin | tar -x --strip-components=2 -C kw
+      - uses: actions/download-artifact@v4
+        with: {name: kwin, path: kwin, run-id: "${{ env.KWIN_RUN }}", github-token: "${{ github.token }}"}
+      - run: git clone -q --depth 1 https://github.com/QubesOS/qubes-desktop-linux-kde "$RUNNER_TEMP/qk" && mkdir "$RUNNER_TEMP/out"
+      - name: the kits
+        run: dom0/kde/build.sh "$RUNNER_TEMP/kits"
+      - name: a Fedora 41 with the corrected KWin
+        run: |
+          docker run -d --name f41 --privileged --tmpfs /run -v "$PWD/dom0/kde:/k:ro" -v "$PWD/kw/kwin:/kw:ro" -v "$PWD/kwin:/kwin:ro" -v "$RUNNER_TEMP/kits/cde-desktop:/kitro:ro" -v "$RUNNER_TEMP/out:/out" \
+            -v "$RUNNER_TEMP/qk/qubes-generate-color-palette:/gen:ro" cde-dom0like /usr/lib/systemd/systemd
+          for i in $(seq 30); do docker exec f41 test -d /run/systemd/system && break; sleep 1; done
+          docker exec f41 sh -c 'timeout 40 systemctl is-system-running --wait ; cp -r /kitro /opt/kit ; chmod -R a+rwX /opt/kit'
+          docker exec f41 sh -c 'bash /kw/kwin.sh install /kwin && setcap -r /usr/bin/kwin_wayland ; rpm -q kwin | grep vgpu3'
+      - name: install, log in, crashes, another KWin, remove
+        run: docker exec f41 bash /k/desktop/test/install.sh /opt/kit /out /gen
+      - name: Fedora's own KWin again
+        run: docker exec f41 sh -c 'bash /kw/kwin.sh back && rpm -q kwin | grep -v vgpu'
+      - name: what the panel wrote
+        if: failure()
+        run: tail -n 60 "$RUNNER_TEMP"/out/cde.log || true

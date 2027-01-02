@@ -30,7 +30,7 @@ The panel runs as your dom0 user, like Plasma's panel, never as root. Programs i
 |---|---|
 | Qubes menu | the blue Qubes button's drawer: apps, templates, service qubes, tools, and Qubes' own menu. Alt+F1 and the Meta key do nothing |
 | domains, devices, disk space, updates, clipboard icons | the panel's tray, left of the workspaces; lq-tray's icons too |
-| notifications | small CDE windows in the upper right corner; a click closes one, urgent ones stay. No list of old ones |
+| notifications | small CDE windows in the upper right corner; a click closes one, urgent ones have a warning sign and stay. One from a qube has a border in the colour of its label, as Qubes' notification proxy names it. No list of old ones |
 | battery | an icon in the tray; a click opens KDE's power settings |
 | list of windows, pager | the workspace buttons: hover for the preview with its windows; all windows: the button in the panel's upper left corner, Window List |
 | clock, calendar, keyboard layout, lock, log out | in the panel |
