@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Plasma beside Xfce
+Comment=Keyboard layout for the qubes, the screen as in Xfce
+Exec=/usr/local/libexec/plasma-beside/session-start
+OnlyShowIn=KDE;
+NoDisplay=true

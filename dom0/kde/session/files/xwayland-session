@@ -1,0 +1,13 @@
+#!/bin/sh
+# plasma-beside: KWin runs this when XWayland has started (from /etc/xdg/Xwayland-session.d)
+
+# dom0 services that act for the user may open windows here, as they may under Xorg
+xhost +si:localgroup:qubes >/dev/null 2>&1
+
+# some of Liteqube's and Qubes' services know only display :0
+if [ "${DISPLAY}" != ":0" ] ; then
+    N="${DISPLAY#:}" ; N="${N%%.*}"
+    ( sleep 10 ; ss -xl | grep -q '/tmp/.X11-unix/X0 ' || ln -sf "X${N}" /tmp/.X11-unix/X0 ) >/dev/null 2>&1 &
+fi
+logger -t plasma-beside "XWayland is ${DISPLAY}"
+exit 0

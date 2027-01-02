@@ -1,0 +1,15 @@
+#!/bin/sh
+# plasma-beside: runs at each login to Plasma (from /etc/xdg/autostart)
+LIB=/usr/local/libexec/plasma-beside
+
+# the login screen goes on offering Xfce first, unless the user has decided otherwise: touch ~/.config/plasma-beside-first
+[ -e "${HOME}/.config/plasma-beside-first" ] ||
+    busctl call org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" org.freedesktop.Accounts.User SetXSession s xfce
+
+[ "${XDG_SESSION_TYPE}" = wayland ] || exit 0
+# the screens as they were in Xfce, scale 1; only at the first login, so that a later choice stays
+MARK="${HOME}/.config/plasma-beside-screens-set"
+[ -e "${MARK}" ] || { "${LIB}/screens" set && touch "${MARK}" ; }
+
+# the qubes follow KWin's keyboard layout
+exec "${LIB}/layout-follow"

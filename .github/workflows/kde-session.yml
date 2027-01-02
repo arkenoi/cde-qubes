@@ -1,0 +1,35 @@
+name: Plasma beside Xfce
+# dom0's desktop in a virtual machine, with Qubes' own packages for it and real logins: dom0/kde/session/test. Pictures of the CDE panel's trial
+# data only. The CDE kit isn't kept: Qubes Top, which is in it, has no licence.
+on:
+  push:
+    branches: [main, claude/project-thread-cp7z4c]
+    paths: ["dom0/kde/session/**", "dom0/kde/desktop/**", "dom0/install-dom0.sh", ".github/workflows/kde-session.yml"]
+  pull_request:
+    paths: ["dom0/kde/session/**", "dom0/kde/desktop/**", "dom0/install-dom0.sh", ".github/workflows/kde-session.yml"]
+permissions:
+  contents: read
+jobs:
+  vm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with: {submodules: true}
+      - name: room, emulator
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc ; df -h / | tail -1
+          sudo apt-get -qq update && sudo apt-get -qq install -y qemu-system-x86 > /dev/null ; sudo chmod 666 /dev/kvm ; mkdir -p "$RUNNER_TEMP/vm" "$RUNNER_TEMP/out"
+      - name: the CDE kit and the machine's disk
+        run: |
+          dom0/kde/build.sh "$RUNNER_TEMP/kits" > "$RUNNER_TEMP/out/build.log" 2>&1 & b=$!
+          docker run --rm --privileged -v "$PWD/dom0/kde/session/test:/t:ro" -v "$RUNNER_TEMP/vm:/o" fedora:41 bash /t/image.sh /o
+          wait $b || { tail -40 "$RUNNER_TEMP/out/build.log" ; exit 1 ; } ; sudo chown -R "$(id -u)" "$RUNNER_TEMP/vm"
+      - name: Xfce, install, Plasma, CDE, Xfce, back
+        run: dom0/kde/session/test/run.sh "$RUNNER_TEMP/vm" "$PWD" "$RUNNER_TEMP/kits/cde-desktop" "$RUNNER_TEMP/out"
+      - name: errors
+        if: always()
+        run: tail -n 40 "$RUNNER_TEMP/out/journal-errors.txt" || tail -n 60 /tmp/vm.console
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: session, path: "${{ runner.temp }}/out", retention-days: 14}

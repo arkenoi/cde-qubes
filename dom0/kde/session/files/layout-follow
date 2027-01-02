@@ -1,0 +1,46 @@
+#!/usr/bin/python3
+"""plasma-beside: hands KWin's present keyboard layout to the qubes, as qvm-start-daemon does under Xorg.
+
+Until Qubes does it itself (QubesOS/qubes-core-admin-client pull request 556).
+"""
+import logging
+import logging.handlers
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+import qubesadmin
+
+NAME, PATH, IFACE = "org.kde.keyboard", "/Layouts", "org.kde.KeyboardLayouts"
+logging.basicConfig(level=logging.INFO, format="plasma-beside layout: %(message)s",
+                    handlers=[logging.handlers.SysLogHandler("/dev/log")])
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+app = qubesadmin.Qubes()
+last = None
+
+
+def call(method):
+    return bus.call_sync(NAME, PATH, IFACE, method, None, None, Gio.DBusCallFlags.NO_AUTO_START, 2000).unpack()[0]
+
+
+def update(*_args):
+    global last
+    try:
+        layout = call("getLayoutsList")[call("getLayout")][0]
+    except (GLib.Error, IndexError) as error:
+        logging.info("KWin does not say: %s", error)
+        return
+    if layout and layout != last:
+        try:
+            app.domains[app.local_name].keyboard_layout = layout + "++"
+            last = layout
+            logging.info("%s", layout)
+        except qubesadmin.exc.QubesException as error:
+            logging.info("Qubes refuses %s: %s", layout, error)
+
+
+for signal in ("layoutChanged", "layoutListChanged"):
+    bus.signal_subscribe(None, IFACE, signal, PATH, None, Gio.DBusSignalFlags.NONE, update)
+Gio.bus_watch_name_on_connection(bus, NAME, Gio.BusNameWatcherFlags.NONE, update, None)
+# qvm-start-daemon writes its own idea once, when it starts
+GLib.timeout_add_seconds(20, lambda: (globals().__setitem__("last", None), update(), False)[-1])
+GLib.MainLoop().run()

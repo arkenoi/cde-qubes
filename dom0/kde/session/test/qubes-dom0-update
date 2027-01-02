@@ -1,0 +1,4 @@
+#!/bin/bash
+# stand-in for the test: puts the packages that lie ready where Qubes' program puts what it has fetched
+[[ " $* " == *" --downloadonly "* ]] || { echo "the stand-in only downloads" ; exit 1 ; }
+mkdir -p /var/lib/qubes/updates/rpm && cp -n /opt/plasma-rpms/*.rpm /var/lib/qubes/updates/rpm/ && createrepo_c -q /var/lib/qubes/updates
