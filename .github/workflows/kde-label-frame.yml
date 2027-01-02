@@ -24,7 +24,7 @@ jobs:
       - run: docker exec -u dom0 -e LC_ALL=C.UTF-8 -e HOME=/home/dom0 f41 timeout 170 bash /k/test/copy.sh /kit /out
       - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 170 bash /k/test/between.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
       - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 240 bash /k/test/menus.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
-      - run: docker exec -e LC_ALL=C.UTF-8 -e HOME=/root f41 timeout 170 bash /k/test/shadow.sh /kit /out chromium-browser --no-sandbox 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
+      - run: docker exec -e LC_ALL=C.UTF-8 -e HOME=/root f41 timeout 280 bash /k/test/shadow.sh /kit /out chromium-browser --no-sandbox 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
       - run: |
           for how in '' deaf; do
             docker exec -e LC_ALL=C.UTF-8 -e HOME=/root -e NO_MENU=1 f41 timeout 170 bash /k/test/shadow.sh /kit /out python3 -I /k/test/clumsy.py /kit $how 2>&1 | grep -v dbus-daemon ; [ ${PIPESTATUS[0]} = 0 ] || exit 1

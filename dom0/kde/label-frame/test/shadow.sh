@@ -18,7 +18,7 @@ function dot(e) { const d = document.createElement('div'); d.style = 'position:f
 addEventListener('click', dot)</script>
 P
 WAYLAND_DISPLAY=kwin-test python3 "$KIT/label-frame.py" --name work --scheme "$R/green.colors" --socket "$R/d" \
-    python3 "$KIT/no-shadow.py" --answer --socket "$R/q" env "$@" --ozone-platform=wayland --no-first-run --user-data-dir="$R/prof" --window-size=640,440 "file://$R/page.html" > "$OUT/shadow.log" 2>&1 &
+    python3 "$KIT/no-shadow.py" --answer --socket "$R/q" env WAYLAND_DEBUG=client "$@" --ozone-platform=wayland --no-first-run --user-data-dir="$R/prof" --window-size=640,440 "file://$R/page.html" > "$OUT/shadow.log" 2>&1 &
 sleep 8
 look() {    # NAME: inside the frame nothing at the edges is black; a click leaves its mark where the mouse is
     js 'const c = w.clientGeometry; print("GEOMETRY " + [c.x, c.y, c.width, c.height].join(" "))' .3
@@ -61,6 +61,13 @@ print('     menu %dx%d: black in its edge %d of %d, its round corners' % (x1 - x
 sys.exit(black > len(edge) * .05)
 P
 ok $? 'menu'
+do_() { DISPLAY=$X xdotool "$@" ; sleep .7 ; }
+opened() { grep -c 'get_popup' "$OUT/shadow.log" ; }      # so far
+many() { [ $(($(opened) - had)) -ge $1 ] ; ok $? "$2" "only $(($(opened) - had))" ; }
+do_ key Escape ; look 'menu closed with Escape'
+had=$(opened) ; do_ mousemove $px $py click 3 ; do_ mousemove $((gx + 20)) $((gy + gh - 20)) click 1 ; many 1 'second menu' ; look 'menu closed with a click beside it'
+had=$(opened) ; do_ key alt+f ; for i in 1 2 3 4 5 6 7 8; do do_ key Down ; do_ key Right ; do_ key Left ; done ; many 3 'menus within a menu' ; do_ key Escape ; do_ key Escape ; look 'all menus closed'
+had=$(opened) ; for x in 20 55 90 150 20; do do_ mousemove $((gx + x)) $((gy + 60)) ; do_ mousemove_relative 2 1 ; sleep 1 ; done ; many 1 'tooltips' ; look 'tooltips gone'
 fi
-grep -q 'Traceback\|KWin: ' "$OUT/shadow.log" ; [ $? != 0 ] ; ok $? 'no complaints'
-[ $BAD = 0 ] && echo "SHADOW PASS" || { tail -n 5 "$OUT/shadow.log" ; echo "picture, base64: $(convert "$OUT/shadow-plain.png" -resize 50% -quality 60 jpg:- | base64 -w0)" ; } ; [ $BAD = 0 ] || { echo "SHADOW FAIL" ; exit 1 ; }
+grep -q 'Traceback\|^label-frame: ' "$OUT/shadow.log" ; [ $? != 0 ] ; ok $? 'no complaints'
+[ $BAD = 0 ] && echo "SHADOW PASS" || { grep "label-frame" "$OUT/shadow.log" | tail -n 5 ; echo "picture, base64: $(convert "$OUT/shadow-plain.png" -resize 50% -quality 60 jpg:- | base64 -w0)" ; } ; [ $BAD = 0 ] || { echo "SHADOW FAIL" ; exit 1 ; }

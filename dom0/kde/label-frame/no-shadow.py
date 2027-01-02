@@ -27,7 +27,8 @@ def say(number, kind, name, *v):
 
 
 class Surface:
-    def __init__(self):
+    def __init__(self, number):
+        self.number = number
         self.popup, self.window, self.xdg, self.port = False, None, None, None  # a menu; its xdg_toplevel; its xdg_surface; its wp_viewport
         self.box, self.buffer, self.scale = None, None, 1                       # the program's window geometry; its buffer's size and scale
         self.source, self.size = None, None                                     # what the program said to its wp_viewport
@@ -36,17 +37,21 @@ class Surface:
         self.states, self.serial, self.acked = None, None, None                 # the last xdg_toplevel.configure's states, the last xdg_surface.configure, and what the program has answered
         self.again, self.instead, self.heard = None, None, False                # see too_small: our own configure, the one it repeats, and whether the program has answered it
 
+    def no_window(self):
+        """its xdg_toplevel or xdg_popup is gone: nothing may be said about the window any more"""
+        self.popup, self.window, self.box, self.states, self.serial, self.acked, self.again, self.instead = False, None, None, None, None, None, None, None
+
 
 class Session(lf.Session):
     def __init__(self, *a, **k):
-        self.surfaces, self.by, self.sizes, self.tiled, self.marks, self.at, self.areas = {}, {}, {}, set(), {}, {}, {}
+        self.surfaces, self.by, self.sizes, self.tiled, self.marks, self.at, self.areas, self.child = {}, {}, {}, set(), {}, {}, {}, {}
         super().__init__(*a, **k)
         messages, write = self.up.messages, self.down.write
         self.up.messages = lambda: (one for m in messages() for one in self.asked(*m))
         self.down.write = lambda data, fds=(): write(self.told(data), fds)
 
     def forget(self, number):
-        for d in (self.surfaces, self.by, self.sizes, self.marks, self.at, self.areas):
+        for d in (self.surfaces, self.by, self.sizes, self.marks, self.at, self.areas, self.child):
             d.pop(number, None)
         self.tiled.discard(number)
         return super().forget(number)
@@ -61,7 +66,7 @@ class Session(lf.Session):
 
     def wl_compositor(self, obj, name, body):
         if name == 'create_surface':
-            self.surfaces[U.unpack(body)[0]] = Surface()
+            self.surfaces[U.unpack(body)[0]] = Surface(U.unpack(body)[0])
         elif name == 'create_region':
             self.areas[U.unpack(body)[0]] = []
 
@@ -84,15 +89,16 @@ class Session(lf.Session):
 
     def wl_subcompositor(self, obj, name, body):
         if name == 'get_subsurface':
-            number, _, parent = struct.unpack('=III', body)
+            number, child, parent = struct.unpack('=III', body)
             if parent in self.surfaces:
                 self.by[number] = self.surfaces[parent]
+                self.child[number] = child
                 self.surfaces[parent].parts[number] = 0, 0
                 return [(obj, op('wl_subcompositor', name), body), self.part(self.surfaces[parent], number)]
 
     def wl_subsurface(self, obj, name, body):
         m = self.by.get(obj)
-        if m and name == 'set_position':
+        if m and name == 'set_position' and obj in m.parts:
             m.parts[obj] = struct.unpack('=ii', body)
             return [self.part(m, obj)]
         if m and name == 'destroy':
@@ -107,21 +113,24 @@ class Session(lf.Session):
             number, surface = struct.unpack('=II', body)
             if surface in self.surfaces:
                 self.by[number] = self.surfaces[surface]
-                self.surfaces[surface].port = number
+                self.surfaces[surface].port, self.surfaces[surface].changed = number, True
 
     def xdg_wm_base(self, obj, name, body):
         if name == 'get_xdg_surface':
             number, surface = struct.unpack('=II', body)
             if surface in self.surfaces:
                 self.by[number] = self.surfaces[surface]
-                self.surfaces[surface].xdg = number
+                self.surfaces[surface].xdg, self.surfaces[surface].changed = number, True
 
     def xdg_surface(self, obj, name, body):
         m = self.by.get(obj)
         if m and name == 'get_popup':
-            m.popup = True
+            m.popup, self.by[U.unpack_from(body)[0]] = True, m
         elif m and name == 'get_toplevel':
             m.window = U.unpack(body)[0]
+        elif m and name == 'destroy':
+            m.no_window()
+            m.xdg = None
         elif m and name == 'set_window_geometry':
             m.box, m.changed = struct.unpack('=iiii', body), True
             return [] if m.port else None               # at the commit, see trimmed
@@ -134,9 +143,20 @@ class Session(lf.Session):
             m.acked = serial
             return [(obj, op('xdg_surface', name), U.pack(serial))]
 
+    def xdg_toplevel(self, obj, name, body):
+        if name == 'destroy':
+            self.tiled.discard(obj)
+            for m in self.surfaces.values():
+                if m.window == obj:
+                    m.no_window()
+
+    def xdg_popup(self, obj, name, body):
+        if name == 'destroy' and obj in self.by:
+            self.by[obj].no_window()
+
     def wp_viewport(self, obj, name, body):
         m = self.by.get(obj)
-        if not m:
+        if not m or m.port != obj:                      # or its surface is gone
             return None
         m.changed = True
         if name == 'set_source':
@@ -147,7 +167,7 @@ class Session(lf.Session):
             m.size = None if v[0] == -1 else v
         elif name == 'destroy':
             cut, m.port, m.source, m.size, m.cut = m.cut, None, None, None, (0, 0)
-            return [(obj, op('wp_viewport', 'destroy'), body)] + (self.whole(m) if cut != (0, 0) else [])
+            return [(obj, op('wp_viewport', 'destroy'), body)] + (self.whole(m) + self.regions(m) if cut != (0, 0) else [])
         return [] if m.xdg else None
 
     def zxdg_decoration_manager_v1(self, obj, name, body):
@@ -157,6 +177,8 @@ class Session(lf.Session):
 
     def zxdg_toplevel_decoration_v1(self, obj, name, body):
         window = self.marks.get(obj)
+        if window not in (m.window for m in self.surfaces.values() if m.window):
+            return None
         (self.tiled.add if name == 'set_mode' and U.unpack(body)[0] == 1 else self.tiled.discard)(window)
         for m in self.surfaces.values():
             m.changed |= m.window == window
@@ -165,7 +187,11 @@ class Session(lf.Session):
         m = self.surfaces.get(obj)
         if not m:
             return None
-        if name == 'attach':
+        if name == 'destroy':
+            for other in self.surfaces.values():        # it may have been a part of another one
+                other.parts = {number: at for number, at in other.parts.items() if self.child.get(number) != obj}
+            m.__init__(obj)
+        elif name == 'attach':
             size = self.sizes.get(U.unpack_from(body)[0])
             m.changed, m.buffer = m.changed or size != m.buffer, size
         elif name == 'set_buffer_scale':
@@ -204,10 +230,14 @@ class Session(lf.Session):
             out = [say(m.port, 'wp_viewport', 'set_source', *(m.source or (-256,) * 4)), say(m.port, 'wp_viewport', 'set_destination', *(m.size or (-1, -1)))] + self.whole(m)
         if m.cut != before:
             out += [say(obj, 'wl_surface', 'damage', 0, 0, WHOLE, WHOLE)]
+        return out + self.regions(m)
+
+    def regions(self, m):
+        out = []
         for name, at in m.regions.items():
             if at not in (None, m.cut):         # set for another place; without one it is right everywhere
                 m.regions[name] = None
-                out += [say(obj, 'wl_surface', name, 0)]
+                out += [say(m.number, 'wl_surface', name, 0)]
         return out
 
     def too_small(self, m, size):
@@ -265,7 +295,7 @@ class Session(lf.Session):
         return body[:at] + struct.pack('=ii', x + m.cut[0] * 256, y + m.cut[1] * 256) + body[at + 8:]
 
 
-HEARD = {'wl_compositor', 'wl_shm_pool', 'zwp_linux_buffer_params_v1', 'wl_subcompositor', 'wl_subsurface', 'wl_region', 'wp_viewporter', 'xdg_wm_base', 'xdg_surface', 'wp_viewport',
+HEARD = {'xdg_toplevel', 'xdg_popup', 'wl_compositor', 'wl_shm_pool', 'zwp_linux_buffer_params_v1', 'wl_subcompositor', 'wl_subsurface', 'wl_region', 'wp_viewporter', 'xdg_wm_base', 'xdg_surface', 'wp_viewport',
          'zxdg_decoration_manager_v1', 'zxdg_toplevel_decoration_v1', 'wl_surface'}
 if __name__ == '__main__':
     lf.Session = Session
