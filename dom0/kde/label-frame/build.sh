@@ -4,4 +4,4 @@
 set -eu
 H="$(cd "$(dirname "$0")" && pwd)" ; mkdir -p "$1"
 find /usr/share/wayland /usr/share/wayland-protocols /usr/share/plasma-wayland-protocols -name '*.xml' -print0 | LC_ALL=C sort -z | xargs -0 python3 "$H/make-protocols.py" "$1/protocols.json"
-cp "$H/label-frame.py" "$1/"
+cp "$H/label-frame.py" "$H/no-shadow.py" "$1/"

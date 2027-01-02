@@ -18,12 +18,17 @@ jobs:
           mkdir -m 777 out kit
           docker run -d --name f41 -v "$PWD/dom0/kde/label-frame:/k:ro" -v "$PWD/out:/out" -v "$PWD/kit:/kit" fedora:41 sleep infinity
           docker exec f41 dnf -y -q install --setopt=install_weak_deps=False kwin plasma-breeze xorg-x11-server-Xvfb xorg-x11-server-Xwayland ImageMagick dbus-daemon systemd procps-ng \
-            python3-gobject gtk3 gtk4 python3-pyqt6 qt6-qtwayland libglvnd-gles dejavu-sans-fonts mesa-dri-drivers wayland-devel wayland-protocols-devel plasma-wayland-protocols-devel findutils gawk xdotool firefox > /dev/null
+            python3-gobject gtk3 gtk4 python3-pyqt6 qt6-qtwayland libglvnd-gles dejavu-sans-fonts mesa-dri-drivers wayland-devel wayland-protocols-devel plasma-wayland-protocols-devel findutils gawk xdotool firefox chromium > /dev/null
           docker exec f41 sh -c 'rpm -q kwin gtk3 gtk4 ; setcap -r /usr/bin/kwin_wayland ; useradd dom0 ; bash /k/build.sh /kit ; ls -l /kit'
       - run: docker exec -u dom0 -e LC_ALL=C.UTF-8 -e HOME=/home/dom0 f41 timeout 170 bash /k/test/run.sh /kit /out
       - run: docker exec -u dom0 -e LC_ALL=C.UTF-8 -e HOME=/home/dom0 f41 timeout 170 bash /k/test/copy.sh /kit /out
       - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 170 bash /k/test/between.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
       - run: docker exec -e LC_ALL=C.UTF-8 f41 timeout 240 bash /k/test/menus.sh /kit /out 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
+      - run: docker exec -e LC_ALL=C.UTF-8 -e HOME=/root f41 timeout 280 bash /k/test/shadow.sh /kit /out chromium-browser --no-sandbox 2>&1 | grep -v dbus-daemon ; exit ${PIPESTATUS[0]}
+      - run: |
+          for how in '' deaf; do
+            docker exec -e LC_ALL=C.UTF-8 -e HOME=/root -e NO_MENU=1 f41 timeout 170 bash /k/test/shadow.sh /kit /out python3 -I /k/test/clumsy.py /kit $how 2>&1 | grep -v dbus-daemon ; [ ${PIPESTATUS[0]} = 0 ] || exit 1
+          done
       - if: failure()
         run: tail -n 40 out/*.log
       - uses: actions/upload-artifact@v4
