@@ -33,6 +33,7 @@ import json
 import mmap
 import os
 import resource
+import select
 import selectors
 import signal
 import socket
@@ -1290,31 +1291,64 @@ def serve(program, hub, room, seat, name, scheme, full, log, utf8):
     d = os.environ.get('WAYLAND_DISPLAY', 'wayland-0')
     kwin.connect(d if d.startswith('/') else os.path.join(os.environ['XDG_RUNTIME_DIR'], d))
     s = Session(program, kwin, name, scheme, full, open(log, 'a') if log else None, utf8, hub, room, seat)
-    sel, known = selectors.DefaultSelector(), {}
-    for sock in (program, kwin, hub):
-        sock.setblocking(False)
-    sel.register(hub, selectors.EVENT_READ)
-    while True:
-        for sock, pipe, other in ((kwin, s.up, s.down), (program, s.down, s.up)):
-            busy = sock is program and (s.wait or pipe.waiting() > BACKLOG) or other.waiting() > BACKLOG
-            want = (0 if busy else selectors.EVENT_READ) | (selectors.EVENT_WRITE if pipe.out and pipe.out[0][0] else 0)
-            if want != known.get(sock, 0):
-                (sel.unregister if not want else sel.modify if known.get(sock) else sel.register)(*(sock, want)[:2 if want else 1])
-                known[sock] = want
-        if not any(known.values()):
-            raise ValueError('nobody reads')
-        for key, mask in sel.select(max(s.wait[1] - time.monotonic(), 0) if s.wait else None):
-            if key.fileobj is hub:
-                s.from_hub()
-                continue
-            if mask & selectors.EVENT_WRITE:
-                (s.up if key.fileobj is kwin else s.down).flush()
-            if mask & selectors.EVENT_READ:
-                s.from_program() if key.fileobj is program else s.from_kwin()
-        if s.wait and time.monotonic() > s.wait[1]:
-            s.up.write(s.go_on(False))
-        if not s.wait and s.stopped:
-            s.from_program(False)
+    poll, known, by = select.epoll(), {}, {x.fileno(): x for x in (program, kwin, hub)}
+    for x in (program, kwin, hub):
+        x.setblocking(False)
+        poll.register(x, select.EPOLLIN if x is hub else 0)
+    try:
+        while True:
+            for sock, pipe, other in ((kwin, s.up, s.down), (program, s.down, s.up)):
+                busy = sock is program and (s.wait or pipe.waiting() > BACKLOG) or other.waiting() > BACKLOG
+                want = (0 if busy else select.EPOLLIN) | (select.EPOLLOUT if pipe.out and pipe.out[0][0] else 0)
+                if want != known.get(sock, 0):
+                    poll.modify(sock, want)
+                    known[sock] = want
+            if not any(known.values()):
+                raise ValueError('nobody reads')
+            for i, mask in poll.poll(max(s.wait[1] - time.monotonic(), 0) if s.wait else None):
+                if by[i] is hub:
+                    s.from_hub()
+                    continue
+                if mask & ~select.EPOLLIN and known[by[i]] & select.EPOLLOUT:
+                    (s.up if by[i] is kwin else s.down).flush()
+                if mask & ~select.EPOLLOUT and known[by[i]] & select.EPOLLIN:
+                    s.from_program() if by[i] is program else s.from_kwin()
+                elif mask & (select.EPOLLHUP | select.EPOLLERR):        # gone, while we don't read from there
+                    raise EOFError
+            if s.wait and time.monotonic() > s.wait[1]:
+                s.up.write(s.go_on(False))
+            if not s.wait and s.stopped:
+                s.from_program(False)
+    finally:
+        if s.answer:
+            hub.close()
+            program.close()
+            part(kwin, s.up)
+
+
+def part(there, up, patience=30):
+    """Leaves the server in the qube politely: it hears that nothing more comes, and may say everything that it still has to say until it hangs up itself.
+    The one of the preview ends with all windows of the qube when a program is gone while it writes to it."""
+    until, told = time.monotonic() + patience, False
+    try:
+        while time.monotonic() < until:
+            if not told and not (up.out and up.out[0][0]):
+                there.shutdown(socket.SHUT_WR)
+                told = True
+            p = select.poll()
+            p.register(there, select.POLLIN | (0 if told else select.POLLOUT))
+            for _, mask in p.poll(max(until - time.monotonic(), 0) * 1000):
+                if mask & ~select.POLLOUT:
+                    data, anc, _, _ = there.recvmsg(65536, socket.CMSG_SPACE(253 * 4), socket.MSG_CMSG_CLOEXEC)
+                    for _, _, d in anc:
+                        for f in array.array('i', d[:len(d) - len(d) % 4]):
+                            os.close(f)
+                    if not data:
+                        return
+                elif not told:
+                    up.flush()
+    except OSError:
+        pass
 
 
 def main():
