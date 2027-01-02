@@ -27,8 +27,11 @@ LABEL is the file's name; menus and the icon take its colour too.
 - **Full screen**: a program that asks for it gets a maximized window with its frame, and hears that it has the full screen (`--full-screen` really gives it). The user
   can still choose it in KWin.
 - **Mouse pointers** are KWin's own shapes, or pictures of at most 32 x 32 pixels that touch the place where the mouse points. Otherwise there's an arrow.
-- **The clipboard is the qube's own.** Copying, and marking with the mouse, works between the programs of one qube; other qubes and dom0 have theirs. Qubes' Ctrl+Shift+C
-  and Ctrl+Shift+V don't reach Wayland windows yet. Dragging with the mouse from one window to another ends here.
+- **The clipboard is the qube's own.** Copying, and marking with the mouse, works between the programs of one qube; other qubes and dom0 have theirs. Dragging with the
+  mouse from one window to another ends here.
+- **Between qubes** it is Ctrl+Shift+C and Ctrl+Shift+V, also to and from qubes whose windows come by X11: the same files, lock and policy (`qubes.ClipboardPaste`) as
+  Qubes' GUI daemon has, and the same message in the panel. Only the keys that KWin reports count, the program doesn't hear of them, and after pasting, the clipboard
+  between qubes is empty. Text only, no pictures. `--copy-keys`, `--paste-keys` and `--clipboard-size` take what Qubes' settings for the GUI daemon say.
 - **Only the interfaces in PASS are offered**, everything else isn't: no palettes, panels, lock screens, window icons, pictures of the screen, input methods, tablets. A
   program that asks for them all the same is disconnected.
 - **Limits**: a window is at most 16384 x 6144 pixels, a qube has at most 64 connections and a fixed share of memory, objects and pixels.
@@ -55,7 +58,8 @@ with "Use system title bar and borders" in its settings; for its menus it has no
 ## Build and test
 `build.sh OUT` makes the table of Wayland's interfaces from Fedora's packages. `test/run.sh KIT OUT` opens windows of GTK 3, GTK 4 and Qt as four qubes under a KWin of
 its own and looks at frames, colours on the screen, titles, sizes, menus, full screen, what is offered, nonsense, parts outside of a window, and the end.
-`test/copy.sh KIT OUT` copies and pastes within a qube and looks that nothing arrives in another one. `test/menus.sh KIT OUT` looks that the menus of GTK and Firefox have no black
-edge with these settings. GitHub runs all three on Fedora 41 for every change.
+`test/copy.sh KIT OUT` copies and pastes within a qube and looks that nothing arrives in another one. `test/between.sh KIT OUT` presses Ctrl+Shift+C and V in the
+windows of two qubes, with a stand-in for Qubes' policy; it makes `/run/qubes`, so it is for a container only. `test/menus.sh KIT OUT` looks that the menus of GTK and Firefox have no black
+edge with these settings. GitHub runs all of them on Fedora 41 for every change.
 
 State: new, used with KWin 6.4. `../desktop` switches its own window frame on with virtio-gpu only while every such qube comes through here.

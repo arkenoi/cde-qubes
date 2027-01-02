@@ -2,6 +2,7 @@
 """label-frame.py: gives a qube's Wayland windows KWin's own frame, in the label's colour and with the qube's name in the title.
 
     label-frame.py --name QUBE --scheme LABEL.colors --socket PATH [--full-screen] [--log FILE] [COMMAND...]        in dom0
+                   [--copy-keys Ctrl-Shift-c] [--paste-keys Ctrl-Shift-v] [--clipboard-size 64000]
     label-frame.py --answer --socket PATH [COMMAND...]                                                              in the qube
 
 It stands between one program in dom0 that shows a qube's windows (and can only talk to it) and KWin. What passes, passes
@@ -16,6 +17,9 @@ unchanged, apart from this, most of it as Qubes' GUI daemon does on X11:
 - nothing is larger than 16384 x 6144; titles are ASCII, unless --utf8-titles is given
 - the clipboard is one of this qube's own, for the programs behind the same label-frame.py; KWin's is for dom0. Dragging with the mouse from one
   window to another ends here
+- text goes to other qubes as Qubes has it: when the user presses Ctrl+Shift+C in a window of this qube, what the qube has copied goes to Qubes'
+  clipboard in dom0, and with Ctrl+Shift+V, if the policy allows it, from there into the qube's own, and dom0's is emptied. The keys come from KWin,
+  and the program doesn't hear of them
 - only the interfaces in PASS are offered
 Name and colour come from dom0's command line, never from what passes through. What the program asks for a surface is kept here until the program
 commits it, and every part is committed together with its window, so that what is known here is what KWin shows.
@@ -26,9 +30,12 @@ SPDX-License-Identifier: MIT"""
 import argparse
 import array
 import configparser
+import contextlib
 import copy
 import ctypes
+import fcntl
 import functools
+import io
 import json
 import mmap
 import os
@@ -37,6 +44,7 @@ import select
 import selectors
 import signal
 import socket
+import stat
 import struct
 import subprocess
 import sys
@@ -63,6 +71,10 @@ OURS = 0xfffffffe       # marks the places of pop-ups that we have asked for
 BACKLOG = 4 << 20       # bytes that wait for somebody who doesn't read
 OBJECTS, PIXELS = 30000, 1 << 29        # that all programs of the qube may have at once; pixels that are shown
 U = struct.Struct('=I')
+QUBES, POLICY = '/run/qubes/qubes-clipboard.bin', '/etc/qubes-rpc/policy.EvalSimple'        # the clipboard for all qubes, shared with Qubes' GUI daemon
+LARGEST_TEXT = 256000   # as MAX_CLIPBOARD_BUFFER_SIZE there
+TEXTS = 'text/plain;charset=utf-8', 'UTF8_STRING', 'text/plain'
+MODIFIERS = {'shift': 1, 'ctrl': 4, 'alt': 8, 'mod1': 8, 'mod3': 32, 'mod4': 64}        # without the locks
 
 
 @functools.lru_cache(None)
@@ -101,6 +113,139 @@ def larger(a, b):
 def only(ok, what):
     if not ok:
         raise ValueError(what)
+
+
+# -------------------------------------------------------------------- the clipboard for all qubes, as in gui-daemon/xside.c of Qubes
+def sequence(s, usual):
+    """keys as Qubes' settings name them, like Ctrl-Shift-c: the modifiers, and the key's name; None: switched off"""
+    if s.lower() in ('disable', 'none'):
+        return None
+    *first, key = s.split('-')
+    if not key or not all(m.lower() in MODIFIERS for m in first):
+        print('label-frame: no such keys:', s, file=sys.stderr)
+        return sequence(usual, usual)
+    return sum({MODIFIERS[m.lower()] for m in first}), key
+
+
+def key_number(keymap, name):
+    """the key that gives this on the user's keyboard, the first one as XKeysymToKeycode finds it; without one, where it is on an American one"""
+    try:
+        x, p = ctypes.CDLL('libxkbcommon.so.0'), ctypes.c_void_p
+        x.xkb_context_new.restype = x.xkb_keymap_new_from_string.restype = p
+        k, wanted, found = p(x.xkb_keymap_new_from_string(p(x.xkb_context_new(1)), keymap, 1, 0)), x.xkb_keysym_from_name(name.encode(), 0), ctypes.POINTER(ctypes.c_uint32)()
+        for layout in range(x.xkb_keymap_num_layouts(k)) if k and wanted else ():
+            for level in (0, 1):
+                for code in range(x.xkb_keymap_min_keycode(k), x.xkb_keymap_max_keycode(k) + 1):
+                    if x.xkb_keymap_key_get_syms_by_level(k, code, layout, level, ctypes.byref(found)) and found[0] == wanted:
+                        return code - 8
+    except (OSError, AttributeError) as e:
+        print('label-frame:', e, file=sys.stderr)
+    return {'c': 46, 'v': 47}.get(name.lower())
+
+
+def emptied():
+    for end in ('', '.image'):
+        if os.path.exists(QUBES + end):
+            os.truncate(QUBES + end, 0)
+
+
+def put(end, data, mode):
+    with open(os.open(QUBES + end, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode), 'wb') as f:
+        f.write(data)
+
+
+def report(clear, **said):
+    """what Qubes' GUI daemon leaves beside the clipboard; the clipboard's icon in the panel tells the user from it"""
+    if clear:
+        emptied()
+    else:
+        put('.source', said['vmname'].encode(), 0o664)
+        put('.xevent', b'%d\n' % said['xevent_timestamp'], 0o664)
+    numbers = dict.fromkeys(('xevent_timestamp successful copy_action paste_action malformed_request oversized_request cleared qrexec_clipboard sent_size buffer_size '
+                             'data_type image_width image_height').split(), 0) | {'protocol_version_xside': 0x10008, 'protocol_version_vmside': 0x10008, 'cleared': int(clear)}
+    numbers |= {k: int(v) for k, v in said.items() if k != 'vmname'}
+    put('.metadata', ('{\n"vmname":"%s",\n' % said['vmname'] + ',\n'.join('"%s":%d' % i for i in numbers.items()) + '\n}\n').encode(), 0o664)
+    if clear:
+        put('.source', b'', 0o664)
+
+
+@contextlib.contextmanager
+def locked(when):
+    """waits until nobody else is at it, and then holds it; what is known of it, or None if something newer than this key press was done with it"""
+    lock = os.open(os.path.dirname(QUBES) + '/appviewer.lock', os.O_RDWR | os.O_CREAT, 0o660)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            with open(QUBES + '.metadata') as f:
+                now = json.load(f)
+        except FileNotFoundError:
+            now = {}
+        yield None if now and now['xevent_timestamp'] - when & 0xffffffff < 1 << 31 else now
+    finally:
+        os.close(lock)
+
+
+def copy_out(name, limit, when, data, source=None):
+    """the user's Ctrl+Shift+C: from the qube to the clipboard for all qubes. "source" is where the program in the qube writes it to"""
+    with locked(when) as now:
+        if now is None:
+            return
+        emptied()                       # from now on nobody gets the older text, however long the program takes
+    size, good = len(data), True
+    try:
+        while source is not None:
+            d = os.read(source, 65536)
+            if not d:
+                break
+            size += len(d)
+            data = data + d if size <= limit else b''
+    except OSError:             # nothing came in time
+        data, good = b'', False
+    signal.alarm(10)
+    large = size > limit
+    with locked(when) as now:
+        if now is None:
+            return
+        if data and not large:
+            put('', data, 0o660)
+        report(not data or large, vmname=name, xevent_timestamp=when, successful=good and not large, copy_action=1, oversized_request=large, sent_size=min(size, 1 << 30),
+               buffer_size=limit)
+
+
+def allowed(source, name, what):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect(POLICY)
+        s.sendall(b'policy.EvalSimple+qubes.ClipboardPaste+%s dom0 keyword adminvm\0%s\0%s' % (what.encode(), source.encode(), name.encode()))
+        s.shutdown(socket.SHUT_WR)
+        with s.makefile('rb') as f:
+            return f.read(64).startswith(b'result=allow\n')
+
+
+def paste_in(name, limit, when):
+    """the user's Ctrl+Shift+V: takes what is in the clipboard for all qubes, if the policy allows it, and empties it"""
+    with locked(when) as now:
+        if now is None or not os.path.exists(QUBES + '.source'):
+            return b''
+        with open(QUBES + '.source') as f:
+            source = f.read().strip()
+        if not source:
+            return b''
+        image = now.get('data_type') == 1 and not now.get('cleared')
+        try:
+            refused = not allowed(source, name, 'image' if image else 'text') and 'Pasting from %s to %s is denied by policies' % (source, name)
+        except OSError as e:
+            refused = 'The policy for pasting from %s to %s can\'t be read: %s' % (source, name, e)
+        if image and not refused:
+            refused = 'This window of %s can\'t take a picture from %s, only text' % (name, source)
+        if not refused:
+            with open(QUBES, 'rb') as f:
+                data = f.read(LARGEST_TEXT + 1)
+            good = 0 < len(data) <= LARGEST_TEXT
+            report(True, vmname=name, xevent_timestamp=when, successful=good, paste_action=1, sent_size=len(data), buffer_size=limit)
+            return data if good else b''
+    print('label-frame:', refused, file=sys.stderr, flush=True)
+    subprocess.run(['notify-send', '-a', 'Qubes clipboard', '-i', 'dialog-error', refused], stdin=subprocess.DEVNULL, timeout=5)
+    return b''
 
 
 class Pipe:
@@ -236,7 +381,7 @@ def borderless():
 
 
 class Session:
-    def __init__(self, program, kwin, name, scheme, full=False, log=None, utf8=False, hub=None, room=None, seat=0):
+    def __init__(self, program, kwin, name, scheme, full=False, log=None, utf8=False, hub=None, room=None, seat=0, special=None):
         self.up, self.down = Pipe(program, kwin), Pipe(kwin, program)
         self.answer, self.name, self.scheme = name is None, (name or '').encode(), (scheme or '').encode()
         self.kind = {1: 'wl_display'}           # the program's objects, by its own numbers
@@ -253,6 +398,8 @@ class Session:
         self.there, self.here, self.spare, self.high = {}, {}, [], SERVER       # numbers that KWin gave, and those that the program has for them
         self.hub, self.kinds, self.devices, self.focus = hub, {}, {}, False        # the others of this qube; what a program offers for copying; who wants to hear of it
         self.copied, self.clip = [None, None], [None, None]     # for both clipboards: our program's source, what the qube has
+        self.special, self.keymap, self.keys = special or {}, None, {}        # for the clipboard of all qubes: what the user presses; the keyboard's layout; its keys
+        self.keyboards, self.serial = {}, None  # wl_keyboard with the focus: the modifiers now, the keys that the program doesn't hear of; the last of ours
         self.room, self.seat, self.pixels = room, seat, 0       # how much each connection of this qube uses
         self.borderless, self.drew = borderless(), False
         self.stopped, self.wait, self.back = False, None, b''        # a pop-up whose place we have asked for, until when, and what follows; what the program is to hear
@@ -1219,8 +1366,44 @@ class Session:
             files = []
         self.down.write(out, files)
 
+    # ---------------------------------------------------------------- the user's keys for the clipboard of all qubes
+    def key(self, keyboard, name, body, files):
+        """whether the program doesn't hear of it"""
+        if name == 'keymap':
+            form, size = struct.unpack('=II', body)
+            with mmap.mmap(files[0], size, mmap.MAP_PRIVATE, mmap.PROT_READ) if form == 1 else io.BytesIO() as m:
+                new = m.read().split(b'\0')[0]
+            if new != self.keymap:
+                self.keymap, self.keys = new, {}
+        elif name == 'enter':
+            self.keyboards[keyboard] = [0, set()]
+        elif name == 'leave':
+            self.keyboards.pop(keyboard, None)
+        elif name == 'modifiers' and keyboard in self.keyboards:
+            _, now, next_one, locked, _ = struct.unpack('=5I', body)
+            self.keyboards[keyboard][0] = (now | next_one | locked) & sum(set(MODIFIERS.values()))
+        elif name == 'key' and keyboard in self.keyboards:
+            serial, when, key, state = struct.unpack('=4I', body)
+            modifiers, kept = self.keyboards[keyboard]
+            if key in kept:
+                if state == 0:
+                    kept.discard(key)
+                return True
+            for what, wanted in self.special.items():
+                if state == 1 and wanted and wanted[0] == modifiers:
+                    if what not in self.keys:
+                        self.keys[what] = key_number(self.keymap, wanted[1])
+                    if key == self.keys[what]:
+                        kept.add(key)
+                        # a program with several wl_keyboards gets it for each. One that doesn't read can keep us from reading too, and the user has done other things since
+                        if serial != self.serial and time.monotonic_ns() // 1000000 - when & 0xffffffff < 2000:
+                            self.tell({'keys': what, 'when': when, 'which': 0})         # when the user has pressed it, by the clock of the X server and the GUI daemon
+                        self.serial = serial
+                        return True
+        return False
+
     def forget(self, number):
-        for d in (self.kind, self.version, self.of, self.buffer, self.spots):
+        for d in (self.kind, self.version, self.of, self.buffer, self.spots, self.keyboards):
             d.pop(number, None)
         return message(1, op('wl_display', 'delete_id', 'event'), U.pack(number))
 
@@ -1248,8 +1431,10 @@ class Session:
             if kind is None:
                 continue
             name, sig, new, since = P[kind]['event'][code]
-            if 'h' in sig:
-                fds += self.down.files(sig)
+            files = self.down.files(sig) if 'h' in sig else []
+            fds += files
+            if kind == 'wl_keyboard' and not self.answer and self.key(mine, name, body, files):
+                continue
             if since > self.version.get(mine, since):       # we have asked for a newer version than the program
                 continue
             if obj == 1 and name == 'error':
@@ -1284,13 +1469,13 @@ class Session:
         self.back = b''
 
 
-def serve(program, hub, room, seat, name, scheme, full, log, utf8):
+def serve(program, hub, room, seat, name, scheme, full, log, utf8, special):
     ctypes.CDLL(None).prctl(38, 1, 0, 0, 0)                     # no new rights, whatever happens in here
     resource.setrlimit(resource.RLIMIT_AS, (1 << 29, 1 << 29))
     kwin = socket.socket(socket.AF_UNIX)
     d = os.environ.get('WAYLAND_DISPLAY', 'wayland-0')
     kwin.connect(d if d.startswith('/') else os.path.join(os.environ['XDG_RUNTIME_DIR'], d))
-    s = Session(program, kwin, name, scheme, full, open(log, 'a') if log else None, utf8, hub, room, seat)
+    s = Session(program, kwin, name, scheme, full, open(log, 'a') if log else None, utf8, hub, room, seat, special)
     poll, known, by = select.epoll(), {}, {x.fileno(): x for x in (program, kwin, hub)}
     for x in (program, kwin, hub):
         x.setblocking(False)
@@ -1358,6 +1543,9 @@ def main():
     a.add_argument('--answer', action='store_true')
     a.add_argument('--full-screen', action='store_true')
     a.add_argument('--utf8-titles', action='store_true')
+    a.add_argument('--copy-keys', default='Ctrl-Shift-c')
+    a.add_argument('--paste-keys', default='Ctrl-Shift-v')
+    a.add_argument('--clipboard-size', type=int, default=64000)
     a.add_argument('--log')
     a.add_argument('--socket', required=True)
     a.add_argument('command', nargs=argparse.REMAINDER)
@@ -1367,6 +1555,8 @@ def main():
     if a.answer:
         global OWN
         OWN = 1             # the list of interfaces is all that it asks for itself
+    special = {'copy': sequence(a.copy_keys, 'Ctrl-Shift-c'), 'paste': sequence(a.paste_keys, 'Ctrl-Shift-v')}
+    size = min(max(a.clipboard_size, 256), LARGEST_TEXT)
     os.umask(0o077)
     if os.path.exists(a.socket):
         os.unlink(a.socket)
@@ -1406,11 +1596,119 @@ def main():
 
     def copied(hub, b, kinds):
         clip[b] = hub, kinds
+        if b == 0 and hub is not DOM0:
+            mine[0] = b''
         for h in hubs:
             tell(h, {'copied': kinds, 'which': b, 'yours': h is hub})
 
+    def aside(work):
+        """does it in a process of its own, which has nothing of the others"""
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGCHLD})
+        i = os.fork()
+        if i:
+            kids.add(i)
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGCHLD})
+            return
+        try:
+            signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGCHLD})
+            for key in list(sel.get_map().values()):
+                os.close(key.fd) if key.fileobj == key.fd else key.fileobj.close()
+            sel.close()
+            work()
+            os._exit(0)
+        except (EOFError, ConnectionError):
+            os._exit(0)
+        except Exception as e:
+            print('label-frame:', (a.name or 'answers') + ':', repr(e), file=sys.stderr, flush=True)
+        finally:
+            os._exit(1)
+
+    # ---------------------------------------------------------------- the clipboard for all qubes. Reading, waiting and the policy are left to a process that ends with it
+    def timed(work, *args):
+        def late(*_):
+            raise TimeoutError('nobody answers')
+        signal.signal(signal.SIGALRM, late)
+        signal.alarm(10)
+        os.umask(0)
+        d = work(*args)
+        signal.alarm(0)
+        return d
+
+    def pressed(what, when):
+        r, w = os.pipe()
+        if what == 'paste':
+            def work():
+                os.close(r)
+                with open(w, 'wb') as f:
+                    f.write(timed(paste_in, a.name, size, when) or b'')
+            aside(work)
+            os.close(w)
+            taken[r] = b''
+            sel.register(r, selectors.EVENT_READ, take)
+            return
+        owner, kinds = clip[0]
+        kind = next((k for t in TEXTS for k in kinds or () if k.lower() == t.lower()), None)
+        if owner and owner is not DOM0 and kind:
+            tell(owner, {'paste': kind, 'which': 0}, [w])
+        os.close(w)
+        if kinds and not kind:
+            aside(lambda: timed(copy_out, a.name, size, when, b'', -1))         # there is something, but no text
+        else:
+            aside(lambda: timed(copy_out, a.name, size, when, mine[0] if owner is DOM0 else b'', r if kind else None))
+        os.close(r)
+
+    def take(r):
+        """what was pasted into the qube: from now on that is what the qube has copied, and its programs get it from here"""
+        d = os.read(r, 1 << 18)
+        taken[r] += d
+        if d:
+            return
+        sel.unregister(r)
+        os.close(r)
+        d = taken.pop(r)
+        if d and hubs:
+            mine[0] = d
+            copied(DOM0, 0, TEXTS)
+
+    def give(w):
+        try:
+            going[w] = going[w][os.write(w, going[w][:65536]):]
+            if going[w]:
+                return
+        except BlockingIOError:
+            return
+        except OSError:         # the program didn't want it all
+            pass
+        drop(w)
+
+    def offer(file):
+        """a program wants it, and has given the pipe"""
+        try:
+            if not stat.S_ISFIFO(os.fstat(file).st_mode):
+                return
+            w = os.open('/proc/self/fd/%d' % file, os.O_WRONLY | os.O_NONBLOCK)         # anew, so that nobody else can make us wait
+        except OSError:         # nobody reads any more
+            return
+        if len(going) >= 16:
+            drop(next(iter(going)))
+        going[w] = memoryview(mine[0])
+        sel.register(w, selectors.EVENT_WRITE, give)
+
+    def drop(w):
+        sel.unregister(w)
+        os.close(w)
+        del going[w]
+
+    DOM0, mine, taken, going = 'dom0', [b''], {}, {}         # what was pasted into the qube; what comes, and what goes
     while True:
         for key, _ in sel.select():
+            if sel.get_map().get(key.fd) is not key:        # gone in this round, and perhaps its number is somebody else's now
+                continue
+            if key.data:
+                key.data(key.fd)
+                continue
             hub = key.fileobj
             if hub is not listen:
                 files = []
@@ -1426,11 +1724,15 @@ def main():
                     room[2 * hubs[hub]] = room[2 * hubs[hub] + 1] = 0
                     del hubs[hub]
                     for b in (0, 1):
-                        if clip[b][0] is hub:
+                        if clip[b][0] is hub or not hubs:       # with the last one goes what was pasted: the qube may have been shut down
                             copied(None, b, None)
                     continue
-                if 'paste' in what:
-                    if clip[b][0]:
+                if 'keys' in what:
+                    pressed(what['keys'], what['when'])
+                elif 'paste' in what:
+                    if clip[b][0] is DOM0 and files:
+                        offer(files[0])
+                    elif clip[b][0] and clip[b][0] is not DOM0:
                         tell(clip[b][0], what, files)
                 elif what['copied'] is not None or clip[b][0] is hub:
                     copied(hub, b, what['copied'])
@@ -1444,24 +1746,11 @@ def main():
                 continue
             seat = min(set(range(64)) - set(hubs.values()))
             hub, far = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
-            signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGCHLD})
-            i = os.fork()               # one process for each connection: what one does wrong ends only that one
-            if i == 0:
-                signal.signal(signal.SIGCHLD, signal.SIG_DFL)
-                signal.signal(signal.SIGTERM, signal.SIG_DFL)
-                signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGCHLD})
-                for x in [listen, hub, *hubs]:
-                    x.close()
-                sel.close()
-                try:
-                    serve(program, far, room, seat, a.name, a.scheme, a.full_screen, a.log, a.utf8_titles)
-                except (EOFError, ConnectionError):
-                    os._exit(0)
-                except (ValueError, KeyError, IndexError, TypeError, AttributeError, RecursionError, MemoryError, struct.error, OSError) as e:
-                    print('label-frame:', (a.name or 'answers') + ':', repr(e), file=sys.stderr)
-                    os._exit(1)
-            kids.add(i)
-            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGCHLD})
+
+            def work():             # one process for each connection: what one does wrong ends only that one
+                hub.close()
+                serve(program, far, room, seat, a.name, a.scheme, a.full_screen, a.log, a.utf8_titles, special)
+            aside(work)
             program.close()
             far.close()
             hub.setblocking(False)
