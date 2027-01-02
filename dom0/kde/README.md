@@ -8,6 +8,7 @@ try its parts without installing anything. The Xfce installation isn't touched b
 | `desktop/` | `cde-desktop`, the installer: frame, panel, colours, fonts, icons, pointers, wallpapers, at every login, with a way back ([README](desktop/README.md)) |
 | `frame/` | Motif's window frame for KWin, in the colour of each qube's label: a plugin in C++, and `cde-frame` to try it ([README](frame/README.md)) |
 | `label-frame/` | KWin's frame in the label's colour for qubes' native Wayland windows ([README](label-frame/README.md)) |
+| `kwin/` | KWin 6.4.4 with three corrections, for the virtio-gpu preview only ([README](kwin/README.md)) |
 | `panel/` | the CDE panel in place of Plasma's own panel, and `cde-panel` to try it ([README](panel/README.md)) |
 | `session/` | Plasma itself beside Xfce, with the settings that Qubes needs, and a way back ([README](session/README.md)) |
 | `pointers/` | the X server's own pointers as a theme for Wayland, and the script that made it |

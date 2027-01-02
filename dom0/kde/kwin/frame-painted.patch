@@ -1,0 +1,60 @@
+Collect the items first, then tell them that the frame was painted.
+
+KDE has changed this in master. This is a smaller form for 6.4.4.
+
+--- a/src/scene/item.cpp
++++ b/src/scene/item.cpp
+@@ -11,6 +11,8 @@
+ #include "utils/common.h"
+ #include "workspace.h"
+ 
++#include <QPointer>
++
+ namespace KWin
+ {
+ 
+@@ -636,10 +638,19 @@
+ {
+     // The visibility of the item itself is not checked here to be able to paint hidden items for
+     // things like screncasts or thumbnails
+-    handleFramePainted(output, frame, timestamp);
+-    for (const auto child : std::as_const(m_childItems)) {
+-        if (child->explicitVisible() && workspace()->outputAt(child->mapToScene(child->boundingRect()).center()) == output) {
+-            child->framePainted(output, frame, timestamp);
++    // First the whole list: handleFramePainted() can apply a waiting commit, and with that items come and go.
++    QList<QPointer<Item>> items{this};
++    for (qsizetype i = 0; i < items.size(); ++i) {
++        const QList<Item *> children = items.at(i)->m_childItems;
++        for (Item *child : children) {
++            if (child->explicitVisible() && workspace()->outputAt(child->mapToScene(child->boundingRect()).center()) == output) {
++                items.append(child);
++            }
++        }
++    }
++    for (const QPointer<Item> &item : std::as_const(items)) {
++        if (item) {
++            item->handleFramePainted(output, frame, timestamp);
+         }
+     }
+ }
+--- a/src/scene/surfaceitem_wayland.cpp
++++ b/src/scene/surfaceitem_wayland.cpp
+@@ -239,8 +239,6 @@
+             frame->addFeedback(std::move(feedback));
+         }
+     }
+-    // TODO only call this once per refresh cycle
+-    m_surface->clearFifoBarrier();
+     if (m_fifoFallbackTimer.isActive() && output) {
+         // TODO once we can rely on frame being not-nullptr, use its refresh duration instead
+         const auto refreshDuration = std::chrono::nanoseconds(1'000'000'000'000) / output->refreshRate();
+@@ -250,6 +248,9 @@
+         // reset the timer, it should only trigger if we don't present fast enough
+         m_fifoFallbackTimer.start(std::chrono::duration_cast<std::chrono::milliseconds>(fallbackRefreshDuration));
+     }
++    // TODO only call this once per refresh cycle
++    // This comes last: it can apply a commit that deletes this item.
++    m_surface->clearFifoBarrier();
+ }
+ 
+ void SurfaceItemWayland::handleFifoFallback()
