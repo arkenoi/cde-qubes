@@ -32,6 +32,10 @@ kwin_pid() { pgrep -u "$(id -u)" -x kwin_wayland | head -1 ; }
 session() { [ -n "$(kwin_pid)" ] && user --quiet is-active graphical-session.target ; }
 kwin_answers() { bus get-property "${VDM[@]}" count >/dev/null 2>&1 ; }
 say() { echo "$*" ; command -v notify-send >/dev/null && timeout 5 notify-send -u critical "CDE" "$*" 2>/dev/null ; true ; }
+say_frame() {       # one message about the frame, which stays until it is over, and then takes its place
+    local old ; old=$(cat "$STATE/frame-message" 2>/dev/null) ; echo "$2"
+    timeout 5 notify-send -p ${old:+-r "$old"} -u "$1" "CDE" "$2" > "$STATE/frame-message" 2>/dev/null || true ; [ "$1" = critical ] || rm -f "$STATE/frame-message"
+}
 theme() { PYTHONPATH="$(cat "$US/modules" 2>/dev/null)" python3 -B "$HOME/.themes/cdetheme/scripts/ThemeKde.py" "$@" ; }
 
 # ---------------------------------------------------------------- the frame
@@ -59,8 +63,9 @@ recheck() {         # by the service label-frames, when a qube's virtio-gpu wind
     local why
     [ -e "$ON" ] && [ -e "$STATE/installed" ] && [ ! -e "$STATE/frame-failed" ] && session || return 0
     exec 9> "$STATE/recheck" ; flock 9
-    if why=$(frame_fits "$US/frame") ; then [ ! -e "$STATE/no-frame" ] || frame_on
-    elif [ ! -e "$STATE/no-frame" ] ; then no_frame "$why" ; say "Window frames are KDE's for now: $why." ; cp "$STATE/no-frame" "$STATE/no-frame-told" ; fi
+    if why=$(frame_fits "$US/frame") ; then
+        [ ! -e "$STATE/no-frame" ] || { frame_on ; [ -e "$STATE/no-frame" ] || [ ! -e "$STATE/frame-message" ] || say_frame normal "The CDE window frames are back." ; }
+    elif [ ! -e "$STATE/no-frame" ] ; then no_frame "$why" ; say_frame critical "Window frames are KDE's for now: $why." ; cp "$STATE/no-frame" "$STATE/no-frame-told" ; fi
 }
 no_frame() { echo "$1" > "$STATE/no-frame" ; theme frame off ; }
 frame_on() {
@@ -85,7 +90,8 @@ login() {           # a service of each session: KWin has lasted with the frame
     local p ; p=$(kwin_pid)
     lasted() { [ -e "/proc/$p" ] && [ -e "$STATE/frame-starting" ] && mv "$STATE/frame-starting" "$STATE/frame-lasted" ; exit 0 ; }
     trap lasted TERM
-    [ ! -e "$STATE/no-frame" ] || cmp -s "$STATE/no-frame" "$STATE/no-frame-told" || { sleep 8 & wait $! ; say "Window frames are KDE's: $(cat "$STATE/no-frame")." ; cp "$STATE/no-frame" "$STATE/no-frame-told" ; }
+    rm -f "$STATE/frame-message"
+    [ ! -e "$STATE/no-frame" ] || cmp -s "$STATE/no-frame" "$STATE/no-frame-told" || { sleep 8 & wait $! ; say_frame critical "Window frames are KDE's: $(cat "$STATE/no-frame")." ; cp "$STATE/no-frame" "$STATE/no-frame-told" ; }
     sleep 15 & wait $! ; lasted
 }
 
