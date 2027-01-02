@@ -24,6 +24,8 @@ login() {   # SESSION PROGRAM: chosen as the menu of the login screen does it, t
     [ -z "$1" ] || root "busctl call org.freedesktop.Accounts /org/freedesktop/Accounts/User\$(id -u ark) org.freedesktop.Accounts.User SetXSession s $1 ; systemctl restart lightdm" ; sleep 6 ; wait_for 60 greeter
     shot "login-$((++n))" ; vm type qubes ; vm key ret ; wait_for 60 root "pgrep -u ark -x $2" ; }
 n=0
+# what Xfce's programs read: the same before and after?
+contents() { root 'cd /home/ark && sha256sum .xprofile .config/gtk-*/gtk.css .config/autostart/* .config/CdePanel/{config,layout} .config/xfce4/xfconf/xfce-perchannel-xml/{xsettings,xfwm4,xfce4-keyboard-shortcuts}.xml .themes/cdetheme/gtk-3.20/*.css .themes/cdetheme/scripts/*.py 2>/dev/null' ; }
 state() { root 'cd / && { rpm -qa | sort ; find etc -xdev \( -type f -o -type l \) | sort ; cd /home/ark && find .config .local .themes .icons .xprofile -type f ! -path "*/cache/*" | sort ; }' ; }
 
 vm start "$D" ; wait_for 120 root true || { tail -90 /tmp/vm.console ; exit 1 ; }
@@ -39,9 +41,9 @@ echo "--- Xfce, with the CDE panel as on a machine that has had it for long"
 must "login to Xfce" login "" xfce4-session ; sleep 8
 xfce 'xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>y" -n -t string -s "my-command -x"' ; xfce 'xfconf-query -c xfce4-power-manager -p /xfce4-power-manager/dpms-on-ac-off -n -t int -s 7' ; xfce 'xfconf-query -c xfce4-screensaver -p /saver/idle-activation/delay -n -t int -s 9'
 OLD=${OLD_CDE:-} ; xfce "bash /opt/q/cde-qubes43-dom0/install-dom0.sh -y" > "$O/install-dom0.log" 2>&1 ; grep -q '^Done' "$O/install-dom0.log" || tail -20 "$O/install-dom0.log" ; must "CDE for Xfce" grep -q '^Done' "$O/install-dom0.log"
-root "sed -i '/^OnlyShowIn=/d' $HOME_IN/.config/autostart/cdepanel-qubes.desktop ; echo '# the one from before' >> $HOME_IN/.themes/cdetheme/scripts/cdepanel.py ; sed -i 's/^nworkspaces:.*/nworkspaces: 8/' $HOME_IN/.config/CdePanel/config"
+root "sed -i '/^OnlyShowIn=/d' $HOME_IN/.config/autostart/cdepanel-qubes.desktop ; echo '# the one from before' >> $HOME_IN/.themes/cdetheme/scripts/cdepanel.py ; sed -i 's/^nworkspaces:.*/nworkspaces: 8/ ; s/^currentpalettefile:.*/currentpalettefile: Desert.dp/' $HOME_IN/.config/CdePanel/config"
 xfce 'xfce4-session-logout --logout' ; ok "login with it" login "" xfce4-session ; sleep 15 ; ok "the CDE panel runs in Xfce" root 'pgrep -u ark -f scripts/cdepanel.py' ; shot xfce-before ; xfce 'xrandr --output Virtual-1 --mode 1024x768 || xrandr' ; sleep 2
-state > "$O/state-before"
+state > "$O/state-before" ; contents > "$O/contents-before"
 
 echo "--- look" ; xfce "$P/plasma-beside look" | tee "$O/look.txt" ; state > "$O/state-look" ; ok "look changes nothing" diff "$O/state-before" "$O/state-look"
 ok "it sees the screen, the layouts and CDE" eval '[ "$(grep -cE "1024x768 at|\"us,ru\"|CDE panel and theme: installed" "$O/look.txt")" = 3 ]'
@@ -67,11 +69,12 @@ plasma 'busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout' ;
 ok "its CDE panel runs, KDE's programs don't" root 'pgrep -u ark -f scripts/cdepanel.py && ! pgrep -u ark -x "kwin_wayland|plasmashell"'
 ok "workspaces and palette of the panel are Xfce's" root "grep -qx 'nworkspaces: 8' $HOME_IN/.config/CdePanel/config"
 xfce 'xfconf-query -c xsettings -lv' > "$O/xsettings-after" ; root 'cat /home/ark/.local/share/cde-qubes/cdepanel.log | tail -5'
-xfce 'xfce4-session-logout --logout' ; ok "Plasma again" login plasma kwin_wayland ; ok "with CDE" wait_for 60 eval 'IN=kwin_wayland plasma true ; root "pgrep -u ark -f scripts/cdepanel.py"' ; sleep 10 ; shot plasma-cde-login
+xfce 'xfce4-session-logout --logout' ; ok "Plasma again" login plasma kwin_wayland ; ok "with CDE" wait_for 60 plasma 'systemctl --user is-active cde-panel cde-helper' ; sleep 10 ; shot plasma-cde-login
 plasma 'busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout' ; ok "and Xfce" login "" xfce4-session ; sleep 10
 echo "--- back"
 T=600 xfce "bash -c 'echo y | $P/plasma-beside back'" > "$O/back.log" 2>&1 ; cat "$O/back.log" | tail -60 ; ok "back" grep -q '^Done' "$O/back.log"
 state > "$O/state-back" ; echo "what differs from before (packages, /etc, home):" ; diff "$O/state-before" "$O/state-back" | grep '^[<>]' | grep -v 'cde-desktop-old' | head -60
+contents > "$O/contents-back" ; ok "what Xfce's programs read is as before" diff "$O/contents-before" "$O/contents-back"
 ok "nothing is missing" eval '! diff "$O/state-before" "$O/state-back" | grep "^<"' ; ok "the panel for Xfce is the one from before" root "grep -q 'the one from before' $HOME_IN/.themes/cdetheme/scripts/cdepanel.py"
 xfce 'xfce4-session-logout --logout' ; sleep 8 ; ok "Xfce as before" login "" xfce4-session ; sleep 15 ; shot xfce-back ; ok "with its CDE panel" root 'pgrep -u ark -f scripts/cdepanel.py'
 ok "no Plasma on the login screen" root '! ls /usr/share/wayland-sessions/plasma.desktop'

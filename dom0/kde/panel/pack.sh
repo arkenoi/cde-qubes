@@ -7,6 +7,7 @@ mkdir -p "$H/.themes" "$H/.config" "$H/.local/share/icons/hicolor/48x48/apps" "$
 # the theme's folder, without what only an installation needs: icon theme, tests, pictures of the README
 tar -C "$CDE" --exclude=./.git --exclude=./icon_themes --exclude=./tests --exclude=./legacy_readmes --exclude=__pycache__ --exclude='./make_pyinstaller*' \
     --exclude=./install.py --transform 's,^\.,cdetheme,' -cf - . | tar -C "$H/.themes" -xf -
+chmod 755 "$H/.themes/cdetheme/startpanel"      # Xfce's autostart runs it, where both sessions share the theme
 cp -r "$CDE/scripts/CdePanel" "$H/.config/CdePanel" ; echo notfirstrun > "$H/.config/CdePanel/notfirstrun"     # no message about ImageMagick
 mkdir -p "$H/.local/share/applications" ; A="$H/.local/share/applications" ; D="$H/.config/CdePanel/drawers"
 cp "$CDE"/scripts/CdePanel/applications/*.desktop "$A/"

@@ -230,7 +230,7 @@ root_back() {
     [ ! -e "$STATE/cdepanel-qubes.desktop" ] || { [ ! -e "$f" ] || cp -p "$STATE/cdepanel-qubes.desktop" "$f" ; }
     # KDE's own files of the user are moved aside, not deleted
     mkdir -p "$STATE/home-after"
-    home_files | comm -13 "$STATE/home-files-before" - | grep -iE '/(k[a-z0-9_.-]*rc|k(win|ded|screen|activity|cache|glob|conf|syco|sm|xkb|wallet|io|rash|runner)[^/]*|.*(plasma|kde|kwin|powerdevil|baloo|breeze|krunner|ksycoca|qtproject).*)' |
+    home_files | comm -13 "$STATE/home-files-before" - | grep -iE '/(k[a-z0-9_.-]*rc|k(win|ded|screen|activity|cache|glob|conf|syco|sm|xkb|wallet|io|rash|runner)[^/]*(/.*)?|.*(plasma|kde|kwin|powerdevil|baloo|breeze|krunner|ksycoca|qtproject).*|gtk-[34]\.0/(colors\.css|settings\.ini)|gtkrc(-2\.0)?|(xsettingsd|libaccounts-glib|klipper)/.*|glib-2\.0/settings/keyfile|powermanagementprofilesrc|trolltech\.conf)$' |
         while read -r f ; do mkdir -p "$STATE/home-after/$(dirname "$f")" ; mv "$HOME_DIR/$f" "$STATE/home-after/$f" ; done
     if [ -e "$STATE/account" ] && [ "$(xsession)" != "$(sed -n 's/^\(XSession\|Session\)=//p' "$STATE/account" | head -1)" ] ; then
         systemctl stop accounts-daemon ; cp -p "$STATE/account" "/var/lib/AccountsService/users/$WHO" ; systemctl start accounts-daemon ; fi
@@ -262,7 +262,7 @@ check() {       # in Plasma, as the user
     t "Plasma's session is complete" 'us --quiet is-active graphical-session.target'
     t "a panel runs: Plasma's or CDE's" 'us --quiet is-active plasma-plasmashell || us --quiet is-active cde-panel'
     t "Xfce's panel and the CDE panel for Xfce don't run here" '! pgrep -u "$(id -u)" -x "xfce4-panel|xfwm4|xfdesktop" && ! pgrep -u "$(id -u)" -f cdetheme/startpanel'
-    t "no settings for Xfce's Qt programs here" '! tr "\0" "\n" < /proc/'"$p"'/environ | grep -E "^QT_(STYLE_OVERRIDE|QPA_PLATFORMTHEME)=(Windows|gtk)"'
+    t "no settings for Xfce's Qt programs here" 'x=$(sudo cat /proc/'"$p"'/environ | tr "\0" "\n") && [ -n "$x" ] && ! grep -E "^QT_(STYLE_OVERRIDE|QPA_PLATFORMTHEME)=(Windows|gtk)" <<< "$x"'
     t "the keyboard layouts are those of Xfce" '[ "$(sed -n "s/^LayoutList=//p" ~/.config/kxkbrc 2>/dev/null)" = "$(sudo sed -n "s/^layout=//p" '$STATE/facts')" ]'
     t "qubes get the layout (layout-follow)" 'pgrep -u "$(id -u)" -f plasma-beside/layout-follow > /dev/null'
     t "programs of dom0 and of its services can open windows" 'timeout 5 xhost 2>/dev/null | grep -qi localgroup:qubes'
